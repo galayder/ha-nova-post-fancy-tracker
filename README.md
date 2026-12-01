@@ -1,77 +1,70 @@
 # Nova Poshta Tracker
 
-An animated parcel tracker card for [Home Assistant](https://www.home-assistant.io/) dashboards. It follows one Nova Poshta parcel from "created" to "delivered": a van rides a four-stop track, the stops fill in as the parcel moves, and the van pulses while the parcel waits for you at the branch or postomat.
+Your Nova Poshta parcels on a [Home Assistant](https://www.home-assistant.io/) dashboard. Connect your account once and every parcel on its way to you shows up on its own, each with an animated tracker: a van rides a four-stop track from "created" to "delivered", the stops fill in as the parcel moves, and the van pulses while the parcel waits for you at the branch or postomat.
 
-The animation is a [Rive](https://rive.app/) file; the card is a small Lit element that feeds it the parcel's status.
+One install brings both parts: an integration that reads your account's parcels, and the dashboard card that draws them. The animation is a [Rive](https://rive.app/) file.
 
 > Unofficial. Not affiliated with or endorsed by Nova Poshta.
 
 ## What you need
 
-- Home Assistant 2024.8 or newer.
-- A sensor whose state is the parcel's `StatusCode` (see below).
+- Home Assistant 2024.11 or newer with [HACS](https://hacs.xyz/).
+- A Nova Poshta account (the one your parcels arrive on).
 
-## 1. Add the parcel sensor
+## 1. Install
 
-Paste this into `configuration.yaml` and fill in the three placeholders (the same snippet is in [examples/nova-poshta-sensor.yaml](examples/nova-poshta-sensor.yaml)). Then restart Home Assistant.
+[![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=galayder&repository=ha-nova-post-tracker&category=integration)
 
-```yaml
-sensor:
-  - platform: rest
-    name: Nova Poshta parcel
-    unique_id: nova_poshta_parcel
-    resource: https://api.novaposhta.ua/v2.0/json/
-    method: POST
-    headers:
-      Content-Type: application/json
-    payload: >-
-      {"apiKey": "YOUR_API_KEY",
-       "modelName": "TrackingDocument",
-       "calledMethod": "getStatusDocuments",
-       "methodProperties": {"Documents": [
-         {"DocumentNumber": "DOCUMENT_NUMBER", "Phone": "RECIPIENT_PHONE"}]}}
-    value_template: "{{ value_json.data[0].StatusCode }}"
-    json_attributes_path: "$.data[0]"
-    json_attributes:
-      - Status
-      - WarehouseRecipient
-      - ScheduledDeliveryDate
-      - Number
-    scan_interval: 900
-    timeout: 20
-```
+Click the button, choose **Download**, then restart Home Assistant.
 
-| Placeholder | What to put there |
-|---|---|
-| `YOUR_API_KEY` | Your key from the Nova Poshta business cabinet (Settings → Security). |
-| `DOCUMENT_NUMBER` | The parcel's tracking number (ТТН). |
-| `RECIPIENT_PHONE` | The sender's or recipient's phone, e.g. `380501234567`. The API returns fuller details when it matches; `""` also works. |
+If the button does not work for you: HACS → ⋮ → Custom repositories, add `https://github.com/galayder/ha-nova-post-tracker` with the type **Integration**, then download "Nova Poshta Tracker".
 
-The sensor's state is the numeric status code; `Status`, `WarehouseRecipient`, `ScheduledDeliveryDate` and `Number` become its attributes.
+## 2. Connect your account
 
-## 2. Install the card
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nova_poshta_tracker)
 
-Copy everything in `dist/` to `/config/www/nova-poshta-card/` on your Home Assistant, then add a dashboard resource (Settings → Dashboards → ⋮ → Resources):
+1. Click the button (or Settings → Devices & services → Add integration → "Nova Poshta Tracker").
+2. The dialog links to your [Nova Poshta key page](https://new.novaposhta.ua/dashboard/settings/developers). Sign in there, create a key and copy it.
+3. Paste the key. The dialog shows the parcels that are on their way to you right now; confirm.
+4. Reload the browser once, so it picks up the card.
 
-- URL: `/local/nova-poshta-card/nova-poshta-card.js`
-- Type: JavaScript module
+About the key: it gives access to your Nova Poshta account, so treat it like a password. It is stored only in your Home Assistant and is sent only to Nova Poshta. If it ever stops working, Home Assistant asks you for a new one.
 
-The `.riv` and `.wasm` files must stay next to `nova-poshta-card.js`: the card loads them from its own folder.
+You can connect several accounts (one per person in the household) by repeating this step.
 
-## 3. Add it to a dashboard
+## 3. Add the card
 
-Pick "Nova Poshta Tracker" in the card picker, or write the YAML:
+Edit a dashboard, **Add card**, pick "Nova Poshta Tracker". Or in YAML:
 
 ```yaml
 type: custom:nova-poshta-card
-entity: sensor.nova_poshta_parcel
-name: My parcel
 ```
+
+That is all: the card lists every parcel of every connected account, the one waiting for pickup first. Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
 
 | Option | Required | Description |
 |---|---|---|
-| `entity` | no | The parcel sensor. Without one, or while it is unavailable, the card shows a preview. |
-| `name` | no | Title above the tracker. Defaults to the entity's name. |
+| `entity` | no | One account's parcels sensor. Without it the card shows all connected accounts. |
+| `name` | no | A title above the parcels. |
+| `max_parcels` | no | How many parcels are drawn at once, 1–8 (default 3). The rest are summed up as "+N more". |
+
+## The sensor
+
+Each account gets one sensor, e.g. `sensor.<account name>_parcels`.
+
+- **State**: how many parcels are on their way or waiting for you (delivered ones are not counted).
+- **Attribute `parcels`**: the list the card draws, including parcels delivered within the last day. Each item has `Number`, `StatusCode`, `Status`, `WarehouseRecipient`, `ScheduledDeliveryDate`, `Sender`, `Description` and `Delivered`. Phone numbers, names of recipients and payment data are never exposed.
+
+It is refreshed every 15 minutes. An automation can start from it:
+
+```yaml
+trigger:
+  - platform: numeric_state
+    entity_id: sensor.olena_parcels
+    above: 0
+```
+
+Which parcels are found: those sent to your account's phone number, and waybills you created yourself that are addressed to you.
 
 ## How statuses are shown
 
@@ -83,31 +76,48 @@ name: My parcel
 | 9, 10, 11 | Delivered | 100% |
 | anything else | Issue: a warning badge replaces the van | 0% |
 
-The first line is the sensor's `Status` text. The second line is the scheduled delivery date and the recipient's branch; once the parcel has arrived, the branch comes first.
+The first line is Nova Poshta's status text, as it sends it (Ukrainian). The second line is the expected date and the branch or postomat; once the parcel has arrived, the place comes first.
 
 ## Development
 
-Needs Node 24 (`nvm use`) and, for the animation, the [Rive CLI](https://rive.app/docs).
+Needs Node 24 (`nvm use`), Python 3.13 or newer and, for the animation, the [Rive CLI](https://rive.app/docs).
 
 ```bash
 npm install
-npm test           # the status mapping
-npm run build      # dist/nova-poshta-card.js plus the .riv and .wasm files
-npm run rive:build # rebuild the .riv after editing the scene
-npm run ha:deploy  # build, copy to a Home Assistant OS over SSH and register it
+npm test            # the card: parcel collection, status mapping
+npm run build       # typecheck, then build the card into custom_components/nova_poshta_tracker/frontend/
+npm run rive:build  # rebuild the .riv after editing the scene
+
+python3 -m venv .venv && . .venv/bin/activate && scripts/test-deps.sh
+pytest              # the integration: API client, parcels, sensor, setup dialog
+
+npm run ha:deploy   # build, copy the integration to a Home Assistant OS over SSH, restart it
+npm run ha:clean    # remove that copy again, to install from HACS like a user
 ```
 
-`npm run ha:deploy` uses the Terminal & SSH app with key login. It copies `dist/` to `/config/www/nova-poshta-card/`, adds the bundle to `frontend: extra_module_url` in `configuration.yaml` (so no dashboard resource is needed) and restarts Core when the build changed. Set `HA_HOST` and `HA_SSH_KEY` if yours differ from the defaults in [scripts/ha-deploy.mjs](scripts/ha-deploy.mjs).
+The built card in `custom_components/nova_poshta_tracker/frontend/` is committed: HACS installs the integration folder exactly as it is in the repository. Run `npm run build` and commit the result whenever `src/` or the `.riv` changes; CI fails if it is stale. The version lives in both `package.json` and `manifest.json` (`npm run check:version`).
+
+`npm run ha:deploy` and `ha:clean` use the Terminal & SSH app with key login. Set `HA_HOST` and `HA_SSH_KEY` if yours differ from the defaults in [scripts/ha-deploy.mjs](scripts/ha-deploy.mjs).
+
+A release is a `vX.Y.Z` tag matching the version; the release workflow publishes it and HACS offers it as an update.
 
 ### Layout
 
 | Path | What it is |
 |---|---|
+| `custom_components/nova_poshta_tracker/api.py` | The Nova Poshta API calls. |
+| `custom_components/nova_poshta_tracker/parcels.py` | Tracking rows → the parcel records the sensor exposes; which parcels are listed. |
+| `custom_components/nova_poshta_tracker/coordinator.py`, `sensor.py` | Polling and the parcels sensor. |
+| `custom_components/nova_poshta_tracker/config_flow.py` | The setup dialog. |
+| `custom_components/nova_poshta_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
+| `custom_components/nova_poshta_tracker/frontend/` | The built card (generated). |
+| `src/nova-poshta-card.ts` | The card: the list of parcels. |
+| `src/tracker-row.ts` | One parcel: header and the Rive animation. |
+| `src/parcels.ts` | Reads the parcels from the integration's sensors. |
+| `src/tracker-state.ts` | A parcel → view model values. |
+| `src/nova-poshta-card-editor.ts` | The visual editor. |
 | `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene: artboard `ParcelTracker`, state machine `TrackerSM`, view model `ParcelTrackerVM`. Declarative RML, no scripts. |
 | `rives/compiled/nova-poshta-tracker.riv` | The built animation the bundle ships. |
-| `src/nova-poshta-card.ts` | The card. |
-| `src/tracker-state.ts` | Entity state and attributes → view model values. |
-| `src/nova-poshta-card-editor.ts` | The visual editor. |
 
 ### The view model
 

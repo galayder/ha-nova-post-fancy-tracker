@@ -142,3 +142,39 @@ async def test_transport_failures(hass, aioclient_mock, kwargs):
     with pytest.raises(CannotConnect) as err:
         await client.async_get_account()
     assert KEY not in str(err.value)
+
+
+async def test_numbers_do_not_ask_past_the_total_count(client, nova_poshta):
+    own = [{"IntDocNumber": "1", "RecipientsPhone": PHONE, "DeletionMark": "0"}]
+    nova_poshta.on("getDocumentList", lambda p: {**ok(own), "info": {"totalCount": 1}})
+    nova_poshta.on("getIncomingDocumentsByPhone", lambda p: {**ok_result([]), "info": {"totalCount": 0}})
+    assert await client.async_get_numbers(NOW, PHONE) == ["1"]
+    assert len(nova_poshta.calls("getDocumentList")) == 1
+    assert len(nova_poshta.calls("getIncomingDocumentsByPhone")) == 1
+
+
+LIMITED = {"success": False, "data": [], "errors": ["To many requests"], "info": ["Try again after 2 seconds"]}
+
+
+async def test_rate_limit_is_waited_out(client, nova_poshta, monkeypatch):
+    waits = []
+
+    async def fake_sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    answers = [LIMITED, {**LIMITED, "info": ["Try again after 0 seconds"]}, ok([{"Number": "1", "StatusCode": "5"}])]
+    nova_poshta.on("getStatusDocuments", lambda p: answers.pop(0))
+    assert await client.async_track(["1"]) == [{"Number": "1", "StatusCode": "5"}]
+    assert waits == [2, 1]
+
+
+async def test_rate_limit_gives_up_after_three_tries(client, nova_poshta, monkeypatch):
+    async def fake_sleep(seconds):
+        pass
+
+    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    nova_poshta.on("getStatusDocuments", lambda p: LIMITED)
+    with pytest.raises(CannotConnect):
+        await client.async_track(["1"])
+    assert len(nova_poshta.calls("getStatusDocuments")) == 3

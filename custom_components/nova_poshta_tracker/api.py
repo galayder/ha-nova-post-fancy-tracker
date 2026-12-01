@@ -24,6 +24,10 @@ from .const import API_URL, LOOKBACK_DAYS
 TIMEOUT = aiohttp.ClientTimeout(total=20)
 MAX_PAGES = 20
 TRACK_BATCH = 100
+# Some methods (getDocumentList) allow about one request a second and answer
+# "To many requests" [sic] with "Try again after N seconds" when asked faster.
+RATE_LIMIT_TRIES = 3
+RATE_LIMIT_MAX_WAIT = 5
 # How many trailing digits identify a phone, whatever prefix it is written with.
 PHONE_DIGITS = 9
 
@@ -110,22 +114,49 @@ class NovaPoshtaClient:
         """Every row of a paged InternetDocument list that has a number and isn't deleted."""
         found: dict[str, dict] = {}
         for page in range(1, MAX_PAGES + 1):
-            rows = await self._call("InternetDocument", method, {**dates, "Page": str(page)})
+            rows, total = await self._request("InternetDocument", method, {**dates, "Page": str(page)})
             fresh = {
                 str(row[number_field]): row
                 for row in rows
                 if row.get(number_field) and str(row[number_field]) not in found
             }
-            if not fresh:
-                # An empty page, or the API repeating itself: the list is read.
-                break
             found.update(fresh)
+            # Done on an empty page, when the API repeats itself, or (sparing a
+            # rate-limited request) once everything it says it has was read.
+            if not fresh or (total is not None and len(found) >= total):
+                break
         else:
             raise CannotConnect(f"{method}: more than {MAX_PAGES} pages")
         return [row for row in found.values() if not _deleted(row)]
 
     async def _call(self, model: str, method: str, properties: dict[str, Any]) -> list[dict]:
         """One API call; returns its rows."""
+        return (await self._request(model, method, properties))[0]
+
+    async def _request(self, model: str, method: str, properties: dict[str, Any]) -> tuple[list[dict], int | None]:
+        """One API call, waiting out the rate limit; returns its rows and the total the API reports."""
+        for attempt in range(1, RATE_LIMIT_TRIES + 1):
+            body = await self._post(model, method, properties)
+            if body.get("success"):
+                break
+            errors = "; ".join(str(error) for error in body.get("errors") or [])
+            if "api key" in errors.lower():
+                raise InvalidApiKey(errors)
+            if "many requests" in errors.lower() and attempt < RATE_LIMIT_TRIES:
+                hint = re.search(r"after (\d+) second", str(body.get("info")))
+                await asyncio.sleep(min(RATE_LIMIT_MAX_WAIT, max(1, int(hint.group(1)) if hint else 1)))
+                continue
+            raise CannotConnect(f"{method}: {errors or 'request failed'}")
+        data = body.get("data") or []
+        # The by-phone lists wrap their rows: data == [{"result": [...]}].
+        if data and isinstance(data[0], dict) and "result" in data[0]:
+            data = data[0]["result"] or []
+        info = body.get("info")
+        total = info.get("totalCount") if isinstance(info, dict) else None
+        return [row for row in data if isinstance(row, dict)], total if isinstance(total, int) else None
+
+    async def _post(self, model: str, method: str, properties: dict[str, Any]) -> dict:
+        """Send one request; returns the decoded answer."""
         payload = {
             "apiKey": self._api_key,
             "modelName": model,
@@ -141,13 +172,4 @@ class NovaPoshtaClient:
             raise CannotConnect(f"{method}: {type(err).__name__}") from None
         if not isinstance(body, dict):
             raise CannotConnect(f"{method}: unexpected answer")
-        if not body.get("success"):
-            errors = "; ".join(str(error) for error in body.get("errors") or [])
-            if "api key" in errors.lower():
-                raise InvalidApiKey(errors)
-            raise CannotConnect(f"{method}: {errors or 'request failed'}")
-        data = body.get("data") or []
-        # The by-phone lists wrap their rows: data == [{"result": [...]}].
-        if data and isinstance(data[0], dict) and "result" in data[0]:
-            data = data[0]["result"] or []
-        return [row for row in data if isinstance(row, dict)]
+        return body

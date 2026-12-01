@@ -12,13 +12,16 @@
     "rive:verify": "rive rives/source/nova-poshta-tracker --verify",
     "rive:build": "node scripts/build-rive.mjs",
     "ha:deploy": "npm run build && node scripts/ha-deploy.mjs",
-    "check:version": "node scripts/check-version.mjs"
+    "check:version": "node scripts/check-version.mjs",
+    "ha:clean": "node scripts/ha-deploy.mjs clean"
   },
   "keywords": [
     "home-assistant",
+    "hacs",
     "lovelace",
     "rive",
-    "nova-poshta"
+    "nova-poshta",
+    "parcel-tracking"
   ],
   "author": "Oleh Stepanenko",
   "license": "MIT",

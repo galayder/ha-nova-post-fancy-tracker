@@ -1,21 +1,20 @@
-// Shows the current build in a Home Assistant OS instance, reached over SSH
-// (the Terminal & SSH app, key login as root).
-// Run with: npm run ha:deploy
+// Development helper for a Home Assistant OS instance reached over SSH (the
+// Terminal & SSH app, key login as root).
 //
-// The build is copied to /config/www/nova-poshta-card and loaded on every
-// dashboard through `frontend: extra_module_url` in configuration.yaml, so no
-// dashboard resource has to be added by hand.
+//   npm run ha:deploy   build, then copy custom_components/nova_poshta_tracker
+//                       to /config/custom_components and restart Core
+//   npm run ha:clean    remove what this script ever put there (the copied
+//                       integration, the old /config/www card and its
+//                       extra_module_url line) and restart Core, so the
+//                       integration can be installed the way users do: HACS
 //
-// Home Assistant serves /local files with a month-long cache, so a rebuilt
-// bundle under the same URL is not fetched again. This stamps the bundle's
-// content hash into the URL it is loaded from, and restarts Core when that
-// changed (the URL lives in configuration.yaml).
+// End users never need this: they install from HACS. The integration serves
+// and loads the card itself, so nothing is written to configuration.yaml any
+// more; both commands remove the line older versions of this script added.
 //
 //   HA_HOST      the instance's address (default 192.168.3.11, the local VM)
 //   HA_SSH_KEY   private key the SSH app accepts (default ~/.ssh/homeassistant)
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -23,43 +22,36 @@ const HOST = process.env.HA_HOST ?? "192.168.3.11";
 const KEY = process.env.HA_SSH_KEY ?? join(homedir(), ".ssh/homeassistant");
 const URL_BASE = `http://${HOST}:8123`;
 const CONFIG = "/config/configuration.yaml";
-const WWW = "/config/www/nova-poshta-card";
-const BUNDLE = "/local/nova-poshta-card/nova-poshta-card.js";
+const COMPONENT = "nova_poshta_tracker";
+const COMPONENTS_DIR = "/config/custom_components";
+// What versions before 0.2.0 deployed.
+const OLD_WWW = "/config/www/nova-poshta-card";
+const OLD_BUNDLE = "/local/nova-poshta-card/nova-poshta-card.js";
 
 const SSH = ["-i", KEY, "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", `root@${HOST}`];
 const ssh = (command, input) => execFileSync("ssh", [...SSH, command], { input, encoding: input ? undefined : "utf8" });
 
-/** configuration.yaml with the bundle's URL in `frontend: extra_module_url`. */
-function withModuleUrl(config, url) {
-  const existing = new RegExp(`${BUNDLE.replaceAll(".", "\\.")}(\\?v=[0-9a-f]+)?`);
-  if (existing.test(config)) return config.replace(existing, url);
-  if (/^  extra_module_url:[ \t]*$/m.test(config)) return config.replace(/^  extra_module_url:[ \t]*$/m, `$&\n    - ${url}`);
-  if (/^frontend:[ \t]*$/m.test(config)) return config.replace(/^frontend:[ \t]*$/m, `$&\n  extra_module_url:\n    - ${url}`);
-  if (/^frontend:/m.test(config)) throw new Error(`${CONFIG} has a one-line "frontend:" entry; add extra_module_url to it by hand`);
-  return `${config.trimEnd()}\n\nfrontend:\n  extra_module_url:\n    - ${url}\n`;
+/**
+ * configuration.yaml without the old card's `extra_module_url` entry, and
+ * without the `extra_module_url:` / `frontend:` keys when that leaves them empty.
+ */
+export function withoutModuleUrl(config) {
+  const lines = config.split("\n");
+  const isOldUrl = (line) => /^\s*-\s/.test(line) && line.includes(OLD_BUNDLE);
+  if (!lines.some(isOldUrl)) return config;
+  const kept = lines.filter((line) => !isOldUrl(line));
+  const indent = (line) => line.length - line.trimStart().length;
+  // Drop a key whose block is now empty: nothing more indented follows it.
+  for (const key of [/^\s+extra_module_url:\s*$/, /^frontend:\s*$/]) {
+    const at = kept.findIndex((line) => key.test(line));
+    if (at === -1) continue;
+    const next = kept.slice(at + 1).find((line) => line.trim() && !line.trim().startsWith("#"));
+    if (next === undefined || indent(next) <= indent(kept[at])) kept.splice(at, 1);
+  }
+  return kept.join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
-const archive = execFileSync("tar", ["--no-xattrs", "--exclude=*.map", "--exclude=.DS_Store", "-czf", "-", "-C", "dist", "."], {
-  env: { ...process.env, COPYFILE_DISABLE: "1" },
-  maxBuffer: 256 * 1024 * 1024,
-});
-ssh(`mkdir -p ${WWW} && tar -xzf - -C ${WWW}`, archive);
-
-const hash = createHash("sha256").update(readFileSync("dist/nova-poshta-card.js")).digest("hex").slice(0, 10);
-const config = ssh(`cat ${CONFIG}`);
-const stamped = withModuleUrl(config, `${BUNDLE}?v=${hash}`);
-
-if (stamped === config) {
-  console.log(`ha:deploy: ${HOST} already loads this build (${hash})`);
-} else {
-  ssh(`cp ${CONFIG} ${CONFIG}.bak-nova-poshta && cat > ${CONFIG}`, stamped);
-  try {
-    ssh("ha core check");
-  } catch (error) {
-    ssh(`cp ${CONFIG}.bak-nova-poshta ${CONFIG}`);
-    throw new Error(`Home Assistant rejected the new configuration.yaml; restored the previous one.\n${error.stderr ?? error}`);
-  }
-  console.log(`ha:deploy: build ${hash}; restarting Home Assistant Core…`);
+async function restartAndWait() {
   ssh("ha core restart");
   const deadline = Date.now() + 180_000;
   for (;;) {
@@ -75,9 +67,48 @@ if (stamped === config) {
   }
 }
 
-console.log(`ha:deploy: ready at ${URL_BASE}. Reload the dashboard, then Add card → "Nova Poshta Tracker", or:
+/** Removes the pre-0.2.0 card files and their configuration.yaml line. */
+function removeOldCard() {
+  ssh(`rm -rf ${OLD_WWW}`);
+  const config = ssh(`cat ${CONFIG}`);
+  const cleaned = withoutModuleUrl(config);
+  if (cleaned === config) return;
+  ssh(`cp ${CONFIG} ${CONFIG}.bak-nova-poshta && cat > ${CONFIG}`, cleaned);
+  try {
+    ssh("ha core check");
+  } catch (error) {
+    ssh(`cp ${CONFIG}.bak-nova-poshta ${CONFIG}`);
+    throw new Error(`Home Assistant rejected the new configuration.yaml; restored the previous one.\n${error.stderr ?? error}`);
+  }
+  console.log(`ha: removed the old card's extra_module_url from ${CONFIG} (backup: ${CONFIG}.bak-nova-poshta)`);
+}
 
-  type: custom:nova-poshta-card
-  entity: sensor.nova_poshta_parcel
-  name: My parcel
+async function main(mode) {
+  removeOldCard();
+  if (mode === "clean") {
+    ssh(`rm -rf ${COMPONENTS_DIR}/${COMPONENT}`);
+    console.log(`ha:clean: removed ${COMPONENTS_DIR}/${COMPONENT} and ${OLD_WWW}; restarting Home Assistant Core…`);
+    await restartAndWait();
+    console.log(`ha:clean: ready at ${URL_BASE}. Install from HACS now (see README).`);
+    return;
+  }
+  const archive = execFileSync(
+    "tar",
+    ["--no-xattrs", "--exclude=__pycache__", "--exclude=.DS_Store", "-czf", "-", "-C", "custom_components", COMPONENT],
+    { env: { ...process.env, COPYFILE_DISABLE: "1" }, maxBuffer: 256 * 1024 * 1024 },
+  );
+  ssh(`mkdir -p ${COMPONENTS_DIR} && rm -rf ${COMPONENTS_DIR}/${COMPONENT} && tar -xzf - -C ${COMPONENTS_DIR}`, archive);
+  console.log("ha:deploy: integration copied; restarting Home Assistant Core…");
+  await restartAndWait();
+  console.log(`ha:deploy: ready at ${URL_BASE}.
+  1. Settings → Devices & services → Add integration → "Nova Poshta Tracker" (first time only).
+  2. Reload the browser, then Add card → "Nova Poshta Tracker", or:
+
+       type: custom:nova-poshta-card
 `);
+}
+
+// Importable for tests; runs only as a script.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await main(process.argv[2] === "clean" ? "clean" : "deploy");
+}
