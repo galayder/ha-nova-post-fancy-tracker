@@ -11,7 +11,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import CannotConnect, InvalidApiKey, NovaPoshtaClient
+from .api import CannotConnect, InvalidApiKey, NovaPoshtaClient, is_generic_name
 from .const import DOMAIN, SCAN_INTERVAL
 from .parcels import active_parcels
 
@@ -43,7 +43,12 @@ class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
     async def _async_update_data(self) -> list[dict]:
         try:
             if self._phone is None:
-                self._phone = (await self._client.async_get_account()).phone
+                account = await self._client.async_get_account()
+                self._phone = account.phone
+                entry = self.config_entry
+                if is_generic_name(entry.title) and account.name and not is_generic_name(account.name):
+                    # Connected before accounts were named after their person.
+                    self.hass.config_entries.async_update_entry(entry, title=account.name)
             now = dt_util.now()
             numbers = await self._client.async_get_numbers(now, self._phone)
             rows = await self._client.async_track(numbers)

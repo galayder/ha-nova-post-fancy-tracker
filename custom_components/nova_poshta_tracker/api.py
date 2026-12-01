@@ -11,6 +11,7 @@ Three things are asked of it:
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterable
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -37,6 +38,13 @@ RATE_LIMIT_TRIES = 3
 RATE_LIMIT_MAX_WAIT = 5
 # How many trailing digits identify a phone, whatever prefix it is written with.
 PHONE_DIGITS = 9
+# What Nova Poshta calls every individual, as an account and as a sender.
+PRIVATE_PERSON = "приватна особа"
+
+
+def is_generic_name(name: str) -> bool:
+    """True for the label all individuals share instead of a name."""
+    return name.strip().lower() == PRIVATE_PERSON
 
 
 class NovaPoshtaError(Exception):
@@ -90,31 +98,41 @@ class NovaPoshtaClient:
             "Counterparty", "getCounterpartyContactPersons", {"Ref": sender["Ref"], "Page": "1"}
         )
         phone = next((tail for row in contacts if (tail := phone_tail(row.get("Phones")))), "")
-        return Account(ref=str(sender["Ref"]), name=str(sender.get("Description") or "").strip(), phone=phone)
+        name = str(sender.get("Description") or "").strip()
+        if is_generic_name(name) and contacts:
+            # An individual: the person's own name is on the contact.
+            person = " ".join(
+                part for field in ("FirstName", "LastName") if (part := str(contacts[0].get(field) or "").strip())
+            )
+            name = person or name
+        return Account(ref=str(sender["Ref"]), name=name, phone=phone)
 
-    async def async_get_numbers(self, now: datetime, phone: str) -> list[str]:
+    async def async_get_numbers(self, now: datetime, phone: str) -> dict[str, str]:
         """Tracking numbers of the parcels on their way to the account.
 
         Two lists are read: parcels others sent to the account's phone, and
         waybills the account created itself that are addressed to `phone`.
+        Each number maps to the sender's name when the list knows it ("" when
+        not): tracking only names an individual once the parcel is handed over.
         """
         dates = {
             "DateTimeFrom": (now - timedelta(days=LOOKBACK_DAYS)).strftime("%d.%m.%Y"),
             "DateTimeTo": (now + timedelta(days=1)).strftime("%d.%m.%Y"),
         }
-        numbers: dict[str, None] = {}
+        numbers: dict[str, str] = {}
         for row in await self._pages("getIncomingDocumentsByPhone", dates, "Number"):
-            numbers[str(row["Number"])] = None
+            numbers[str(row["Number"])] = ""
         if phone:
             for row in await self._pages(
                 "getDocumentList", dates, "IntDocNumber", max_pages=OWN_WAYBILL_PAGES, pause=OWN_WAYBILL_PAUSE
             ):
                 if phone_tail(row.get("RecipientsPhone")) == phone:
-                    numbers[str(row["IntDocNumber"])] = None
-        return list(numbers)
+                    numbers.setdefault(str(row["IntDocNumber"]), str(row.get("SenderContactPerson") or "").strip())
+        return numbers
 
-    async def async_track(self, numbers: list[str]) -> list[dict]:
+    async def async_track(self, numbers: Iterable[str]) -> list[dict]:
         """Tracking details (TrackingDocument rows) for the given numbers."""
+        numbers = list(numbers)
         rows: list[dict] = []
         for start in range(0, len(numbers), TRACK_BATCH):
             documents = [{"DocumentNumber": number, "Phone": ""} for number in numbers[start : start + TRACK_BATCH]]

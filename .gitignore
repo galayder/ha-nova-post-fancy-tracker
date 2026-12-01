@@ -17,3 +17,8 @@ build/
 
 # Local agent workspace
 .superpowers/
+
+# Reference material for the design (photos, screenshots); only the logo SVG,
+# which scripts/svg-path-to-rml.py reads, is kept in the repository.
+src/assets/*
+!src/assets/Nova_Poshta_2014_logo.svg

@@ -1,8 +1,8 @@
 # Nova Poshta Tracker
 
-Your Nova Poshta parcels on a [Home Assistant](https://www.home-assistant.io/) dashboard. Connect your account once and every parcel on its way to you shows up on its own, each with an animated tracker: a van rides a four-stop track from "created" to "delivered", the stops fill in as the parcel moves, and the van pulses while the parcel waits for you at the branch or postomat.
+Your Nova Poshta parcels on a [Home Assistant](https://www.home-assistant.io/) dashboard. Connect your account once and every parcel on its way to you shows up on its own, each on its own Nova Poshta locker door: graphite, with the white arrow mark, the sender and the tracking number. A van rides a four-stop track from "created" to "delivered", the stops light up red as the parcel moves, and the van pulses while the parcel waits for you at the branch or postomat.
 
-One install brings both parts: an integration that reads your account's parcels, and the dashboard card that draws them. The animation is a [Rive](https://rive.app/) file.
+One install brings both parts: an integration that reads your account's parcels, and the dashboard card that draws them. The doors are a [Rive](https://rive.app/) animation, all vector, so they stay sharp at any size and look the same on light and dark dashboards.
 
 > Unofficial. Not affiliated with or endorsed by Nova Poshta.
 
@@ -76,7 +76,7 @@ Which parcels are found: those sent to your account's phone number, and waybills
 | 9, 10, 11 | Delivered | 100% |
 | anything else | Issue: a warning badge replaces the van | 0% |
 
-The first line is Nova Poshta's status text, as it sends it (Ukrainian). The second line is the expected date and the branch or postomat; once the parcel has arrived, the place comes first.
+The header is the sender and what is inside (a private sender is shown by name, not as "Приватна особа"). The first line is Nova Poshta's status text, as it sends it (Ukrainian). The second line is the expected date and the branch or postomat; once the parcel has arrived, the place comes first.
 
 ## Development
 
@@ -112,7 +112,7 @@ A release is a `vX.Y.Z` tag matching the version; the release workflow publishes
 | `custom_components/nova_poshta_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
 | `custom_components/nova_poshta_tracker/frontend/` | The built card (generated). |
 | `src/nova-poshta-card.ts` | The card: the list of parcels. |
-| `src/tracker-row.ts` | One parcel: header and the Rive animation. |
+| `src/tracker-row.ts` | One parcel: the Rive locker door. |
 | `src/parcels.ts` | Reads the parcels from the integration's sensors. |
 | `src/tracker-state.ts` | A parcel → view model values. |
 | `src/nova-poshta-card-editor.ts` | The visual editor. |
@@ -125,13 +125,16 @@ The card drives the animation only through `ParcelTrackerVM`:
 
 | Property | Type | Meaning |
 |---|---|---|
-| `stage` | Number | 0 created, 1 in transit, 2 arrived, 3 delivered, 4 issue |
+| `title` | String | The header line: sender · contents, upper-cased by the card |
+| `number` | String | The tracking number, top right |
+| `stage` | Number | 0 created, 1 in transit, 2 arrived, 3 delivered, 4 issue, 5 idle (the "no parcels" door) |
 | `progress` | Number | 0–100: where the van is and how much of the track is red |
 | `statusLabel` | String | The first text line |
 | `etaLabel` | String | The second text line |
 | `isArrived` | Boolean | Plays the attention pulse |
-| `textColor`, `secondaryTextColor`, `trackColor` | Color | Taken from the dashboard theme, so the card follows light and dark themes |
+
+The scene is written by hand in RML. Everything is vector: the arrow mark's paths are generated from the logo SVG by `scripts/svg-path-to-rml.py`, soft shadows and glows are `Feather` paints, and the door's header and text lines are arranged by layout boxes.
 
 ## License
 
-[MIT](LICENSE). The embedded Roboto font is licensed under the Apache License 2.0.
+[MIT](LICENSE). The embedded Roboto font is licensed under the Apache License 2.0. The Nova Poshta name and arrow mark are trademarks of their owner and are used here only to identify the service.

@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .api import is_generic_name
 from .const import DELIVERED_CODES, DELIVERED_KEEP, PICKUP_CODES
 
 # Nova Poshta's times are Kyiv local time.
@@ -25,10 +26,12 @@ FIELDS: dict[str, tuple[str, ...]] = {
     "Status": ("Status",),
     "WarehouseRecipient": ("WarehouseRecipient", "RecipientAddress"),
     "ScheduledDeliveryDate": ("ScheduledDeliveryDate",),
-    "Sender": ("CounterpartySenderDescription", "SenderFullNameEW"),
+    "Sender": ("CounterpartySenderDescription",),
     "Description": ("CargoDescriptionString",),
 }
 DELIVERY_TIME_FIELDS = ("RecipientDateTime", "ActualDeliveryDate")
+# The person who sent it, when the sender is an individual.
+SENDER_PERSON_FIELDS = ("SenderFullNameEW",)
 
 # 2: the waybill was deleted. 3: the number is not known.
 GONE_CODES = frozenset({"2", "3"})
@@ -79,11 +82,18 @@ def _scheduled(value: str) -> str:
     return "" if value[:1].isdigit() else value
 
 
-def to_parcel(row: dict) -> dict | None:
-    """One tracking row as a parcel record; None when there is no parcel to show."""
+def to_parcel(row: dict, sender_hint: str = "") -> dict | None:
+    """One tracking row as a parcel record; None when there is no parcel to show.
+
+    A company is shown by its name. An individual, whom Nova Poshta only calls
+    "Приватна особа", is shown by the person's name: from the row once the
+    parcel is handed over, before that from `sender_hint` (the account's lists).
+    """
     parcel: dict[str, Any] = {key: _first(row, fields) for key, fields in FIELDS.items()}
     if not parcel["Number"] or parcel["StatusCode"] in GONE_CODES:
         return None
+    if not parcel["Sender"] or is_generic_name(parcel["Sender"]):
+        parcel["Sender"] = _first(row, SENDER_PERSON_FIELDS) or sender_hint.strip() or parcel["Sender"].strip()
     parcel["ScheduledDeliveryDate"] = _scheduled(parcel["ScheduledDeliveryDate"])
     parcel["Delivered"] = parcel["StatusCode"] in DELIVERED_CODES
     return parcel
@@ -102,7 +112,7 @@ def active_parcels(
     rows: list[dict],
     now: datetime,
     first_seen_delivered: dict[str, datetime],
-    numbers: list[str] | None = None,
+    numbers: dict[str, str] | list[str] | None = None,
 ) -> list[dict]:
     """The parcels to show, sorted: ready for pickup, then by expected date, delivered last.
 
@@ -110,15 +120,17 @@ def active_parcels(
     the API gives no usable time, the moment it was first seen delivered is
     used; `first_seen_delivered` (number → time) carries that between calls.
 
-    `numbers` are the parcels the account lists. One of them that tracking
-    returned no row for is still shown, with empty details (the card draws it
-    as an issue), instead of silently vanishing.
+    `numbers` are the parcels the account lists, optionally each with the
+    sender's name. One of them that tracking returned no row for is still
+    shown, with empty details (the card draws it as an issue), instead of
+    silently vanishing.
     """
+    hints: dict[str, str] = numbers if isinstance(numbers, dict) else dict.fromkeys(numbers or [], "")
     parcels: dict[str, dict] = {}
     tracked: set[str] = set()
     for row in rows:
         tracked.add(_text(row.get("Number")))
-        parcel = to_parcel(row)
+        parcel = to_parcel(row, hints.get(_text(row.get("Number")), ""))
         if parcel is None or parcel["Number"] in parcels:
             continue
         number = parcel["Number"]
@@ -127,9 +139,9 @@ def active_parcels(
             if now - delivered_at >= DELIVERED_KEEP:
                 continue
         parcels[number] = parcel
-    for number in numbers or []:
+    for number, hint in hints.items():
         if number and number not in tracked:
-            parcels[number] = {**{key: "" for key in FIELDS}, "Number": number, "Delivered": False}
+            parcels[number] = {**{key: "" for key in FIELDS}, "Number": number, "Sender": hint.strip(), "Delivered": False}
     # Forget first-seen times of parcels the API no longer returns. One that is
     # still returned but expired keeps its time, so its 24 hours do not restart.
     for number in [n for n in first_seen_delivered if n not in tracked]:

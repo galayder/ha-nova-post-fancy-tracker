@@ -159,3 +159,24 @@ def test_listed_number_without_a_tracking_row_is_still_shown():
 def test_listed_number_that_tracking_calls_gone_or_expired_stays_hidden():
     old = row("2", "9", RecipientDateTime=(NOW - timedelta(hours=25)).strftime("%d-%m-%Y %H:%M:%S"))
     assert active_parcels([row("1", "3"), old], NOW, {}, numbers=["1", "2"]) == []
+
+
+@pytest.mark.parametrize(
+    ("fields", "hint", "expected"),
+    [
+        ({"CounterpartySenderDescription": "Rozetka", "SenderFullNameEW": "Коваль Іван"}, "", "Rozetka"),
+        ({"CounterpartySenderDescription": "Приватна особа", "SenderFullNameEW": "Коваль Іван Петрович"}, "", "Коваль Іван Петрович"),
+        ({"CounterpartySenderDescription": "приватна особа ", "SenderFullNameEW": ""}, "Шевченко Олена", "Шевченко Олена"),
+        ({"CounterpartySenderDescription": "Приватна особа", "SenderFullNameEW": "Коваль Іван"}, "Шевченко Олена", "Коваль Іван"),
+        ({"CounterpartySenderDescription": "Приватна особа", "SenderFullNameEW": ""}, "", "Приватна особа"),
+        ({"CounterpartySenderDescription": "", "SenderFullNameEW": ""}, "Шевченко Олена", "Шевченко Олена"),
+    ],
+)
+def test_a_private_sender_is_shown_by_name(fields, hint, expected):
+    assert to_parcel(row(**fields), hint)["Sender"] == expected
+
+
+def test_sender_names_from_the_account_lists_reach_the_records():
+    rows = [row("1", CounterpartySenderDescription="Приватна особа"), row("2")]
+    parcels = active_parcels(rows, NOW, {}, numbers={"1": "Шевченко Олена", "2": "", "3": "Коваль Іван"})
+    assert [(p["Number"], p["Sender"]) for p in parcels] == [("1", "Шевченко Олена"), ("2", "Rozetka"), ("3", "Коваль Іван")]

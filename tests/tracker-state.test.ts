@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PREVIEW_STATE, poseForStatusCode, trackerState } from "../src/tracker-state";
+import { PREVIEW_STATE, noticeState, poseForStatusCode, trackerState } from "../src/tracker-state";
 
 import type { Parcel } from "../src/parcels";
 
@@ -56,6 +56,8 @@ describe("trackerState", () => {
       isArrived: false,
       statusLabel: "Відправлення прямує до міста Київ",
       etaLabel: "02.12 · Відділення №12",
+      title: "NOVA POSHTA",
+      number: "20450000000001",
     });
   });
 
@@ -80,5 +82,33 @@ describe("trackerState", () => {
   it("falls back to a stage label and an empty subtitle", () => {
     expect(trackerState(parcel("9"))).toMatchObject({ stage: 3, statusLabel: "Delivered", etaLabel: "" });
     expect(trackerState(parcel("103"))).toMatchObject({ stage: 4, statusLabel: "Needs attention" });
+  });
+
+  it("puts the sender and contents in the header, upper-cased", () => {
+    const state = trackerState(parcel("5", { Sender: "Коваль Іван", Description: "навушники" }));
+    expect(state.title).toBe("КОВАЛЬ ІВАН · НАВУШНИКИ");
+    expect(state.number).toBe("20450000000001");
+  });
+
+  it("previews with the brand name and no number", () => {
+    expect(PREVIEW_STATE).toMatchObject({ title: "NOVA POSHTA", number: "", stage: 1 });
+  });
+});
+
+describe("noticeState", () => {
+  it("is an empty track for 'no parcels'", () => {
+    expect(noticeState("empty", "Посилок у дорозі немає", "Оновлено о 19:15")).toEqual({
+      stage: 5,
+      progress: 0,
+      isArrived: false,
+      statusLabel: "Посилок у дорозі немає",
+      etaLabel: "Оновлено о 19:15",
+      title: "NOVA POSHTA",
+      number: "",
+    });
+  });
+
+  it("is the issue badge when Nova Poshta cannot be reached", () => {
+    expect(noticeState("unreachable", "Can't reach Nova Poshta")).toMatchObject({ stage: 4, progress: 0, etaLabel: "" });
   });
 });

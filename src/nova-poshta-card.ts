@@ -3,6 +3,7 @@ import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { collectParcels, lastRefresh, maxParcels, sourceIds, type ParcelList } from "./parcels";
 import { text } from "./strings";
+import { noticeState } from "./tracker-state";
 import "./tracker-row";
 import type { HassEntity, HomeAssistant, NovaPoshtaCardConfig } from "./types";
 
@@ -15,7 +16,7 @@ const REFRESH_ICON =
 
 /**
  * Every parcel on its way to the connected Nova Poshta accounts, one animated
- * tracker each (src/tracker-row.ts). The parcels come from the integration's
+ * locker door each (src/tracker-row.ts). The parcels come from the integration's
  * sensors (src/parcels.ts); the card itself holds no data and no animation.
  */
 export class NovaPoshtaCard extends LitElement {
@@ -129,16 +130,17 @@ export class NovaPoshtaCard extends LitElement {
   }
 
   private renderBody(list: ParcelList): TemplateResult {
-    const themeKey = this.hass?.themes;
     if (list.source === "none") {
       // No account connected yet (or the card picker): the preview pose.
-      return html`<nova-poshta-tracker-row .themeKey=${themeKey}></nova-poshta-tracker-row>`;
+      return html`<nova-poshta-tracker-row></nova-poshta-tracker-row>`;
     }
     if (list.source === "unreachable") {
-      return html`<div class="note warning">${text(this.hass, "unreachable")}</div>`;
+      const notice = noticeState("unreachable", text(this.hass, "unreachable"));
+      return html`<nova-poshta-tracker-row .notice=${notice}></nova-poshta-tracker-row>`;
     }
     if (!list.parcels.length) {
-      return html`<div class="note">${text(this.hass, "empty")}</div>`;
+      const notice = noticeState("empty", text(this.hass, "empty"));
+      return html`<nova-poshta-tracker-row .notice=${notice}></nova-poshta-tracker-row>`;
     }
     const shown = list.parcels.slice(0, this.shown(list));
     const more = list.parcels.length - shown.length;
@@ -147,7 +149,7 @@ export class NovaPoshtaCard extends LitElement {
         shown,
         // Keyed by number, so a parcel keeps its animation when the list reorders.
         (parcel) => parcel.Number,
-        (parcel) => html`<nova-poshta-tracker-row .parcel=${parcel} .themeKey=${themeKey}></nova-poshta-tracker-row>`,
+        (parcel) => html`<nova-poshta-tracker-row .parcel=${parcel}></nova-poshta-tracker-row>`,
       )}
       ${more > 0 ? html`<div class="note more">${text(this.hass, "more", more)}</div>` : nothing}
     `;
@@ -186,21 +188,13 @@ export class NovaPoshtaCard extends LitElement {
       font-weight: 500;
       color: var(--primary-text-color);
     }
-    nova-poshta-tracker-row + nova-poshta-tracker-row {
-      border-top: 1px solid var(--divider-color);
-    }
     .note {
-      padding: 20px 6%;
       text-align: center;
       color: var(--secondary-text-color);
     }
-    .note.warning {
-      color: var(--warning-color, #ffa600);
-    }
     .note.more {
-      padding: 10px 6%;
+      padding: 6px 6% 10px;
       font-size: 13px;
-      border-top: 1px solid var(--divider-color);
     }
     .footer {
       display: flex;
@@ -210,7 +204,6 @@ export class NovaPoshtaCard extends LitElement {
       padding: 2px 4% 6px 6%;
       font-size: 12px;
       color: var(--secondary-text-color);
-      border-top: 1px solid var(--divider-color);
     }
     .footer button {
       flex: none;

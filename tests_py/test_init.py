@@ -125,7 +125,7 @@ async def test_card_module_registered_once(hass, nova_poshta):
     await setup(hass)
     await setup(hass, unique_id="other", title="Second")
     urls = [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if url.startswith(f"{FRONTEND_URL}/{CARD_FILE}")]
-    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.2.1"]
+    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.3.0"]
 
 
 async def test_two_accounts_get_two_sensors(hass, nova_poshta):
@@ -165,3 +165,19 @@ async def test_update_entity_service_fetches_now(hass, nova_poshta):
     await hass.services.async_call("homeassistant", "update_entity", {"entity_id": [SENSOR]}, blocking=True)
     await hass.async_block_till_done()
     assert hass.states.get(SENSOR).state == "1"
+
+
+async def test_generic_account_title_is_replaced_by_the_persons_name(hass, nova_poshta):
+    """Entries created before accounts were named after their contact person."""
+    nova_poshta.on("getCounterparties", lambda p: ok([{"Ref": "r" * 36, "Description": "Приватна особа"}]))
+    nova_poshta.on(
+        "getCounterpartyContactPersons",
+        lambda p: ok([{"Phones": "380501234567", "FirstName": "Олена", "LastName": "Шевченко"}]),
+    )
+    entry = await setup(hass, title="Приватна особа")
+    assert entry.title == "Олена Шевченко"
+
+
+async def test_a_title_the_user_chose_is_kept(hass, nova_poshta):
+    entry = await setup(hass, title="Mine")
+    assert entry.title == "Mine"
