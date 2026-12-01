@@ -1,0 +1,129 @@
+"""Tracking rows → the parcel records the sensor exposes.
+
+A record has exactly these keys; nothing else from the API (phones, names of
+recipients, payment data) leaves this module:
+
+    Number, StatusCode, Status, WarehouseRecipient, ScheduledDeliveryDate,
+    Sender, Description, Delivered
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from .const import DELIVERED_CODES, DELIVERED_KEEP, PICKUP_CODES
+
+# Nova Poshta's times are Kyiv local time.
+KYIV = ZoneInfo("Europe/Kyiv")
+
+# Record key → tracking-row fields, the first non-empty one wins.
+FIELDS: dict[str, tuple[str, ...]] = {
+    "Number": ("Number",),
+    "StatusCode": ("StatusCode",),
+    "Status": ("Status",),
+    "WarehouseRecipient": ("WarehouseRecipient", "RecipientAddress"),
+    "ScheduledDeliveryDate": ("ScheduledDeliveryDate",),
+    "Sender": ("CounterpartySenderDescription", "SenderFullNameEW"),
+    "Description": ("CargoDescriptionString",),
+}
+DELIVERY_TIME_FIELDS = ("RecipientDateTime", "ActualDeliveryDate")
+
+# 2: the waybill was deleted. 3: the number is not known.
+GONE_CODES = frozenset({"2", "3"})
+
+DATE_FORMATS = (
+    "%d-%m-%Y %H:%M:%S",
+    "%d.%m.%Y %H:%M:%S",
+    "%Y-%m-%d %H:%M:%S",
+    "%d-%m-%Y",
+    "%d.%m.%Y",
+    "%Y-%m-%d",
+)
+
+
+def _text(value: Any) -> str:
+    """A field as text; "" for anything that is not a plain value."""
+    if isinstance(value, bool) or value is None:
+        return ""
+    if isinstance(value, (str, int, float)):
+        return str(value).strip()
+    return ""
+
+
+def _first(row: dict, fields: tuple[str, ...]) -> str:
+    return next((text for field in fields if (text := _text(row.get(field)))), "")
+
+
+def _parse(value: str) -> datetime | None:
+    """A Nova Poshta date as Kyiv time; None when empty, unreadable or a placeholder."""
+    for fmt in DATE_FORMATS:
+        try:
+            parsed = datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+        # "0001-01-01 00:00:00" stands for "no date".
+        return parsed.replace(tzinfo=KYIV) if parsed.year >= 2000 else None
+    return None
+
+
+def _scheduled(value: str) -> str:
+    """The expected date as "YYYY-MM-DD HH:MM:SS", so it sorts; unreadable text is kept."""
+    if not value:
+        return ""
+    parsed = _parse(value)
+    if parsed:
+        return parsed.strftime("%Y-%m-%d %H:%M:%S")
+    # A readable-looking placeholder date is dropped; other text is shown as is.
+    return "" if value[:1].isdigit() else value
+
+
+def to_parcel(row: dict) -> dict | None:
+    """One tracking row as a parcel record; None when there is no parcel to show."""
+    parcel: dict[str, Any] = {key: _first(row, fields) for key, fields in FIELDS.items()}
+    if not parcel["Number"] or parcel["StatusCode"] in GONE_CODES:
+        return None
+    parcel["ScheduledDeliveryDate"] = _scheduled(parcel["ScheduledDeliveryDate"])
+    parcel["Delivered"] = parcel["StatusCode"] in DELIVERED_CODES
+    return parcel
+
+
+def _sort_key(parcel: dict) -> tuple:
+    return (
+        parcel["StatusCode"] not in PICKUP_CODES,
+        parcel["Delivered"],
+        parcel["ScheduledDeliveryDate"] or "9999",
+        parcel["Number"],
+    )
+
+
+def active_parcels(rows: list[dict], now: datetime, first_seen_delivered: dict[str, datetime]) -> list[dict]:
+    """The parcels to show, sorted: ready for pickup, then by expected date, delivered last.
+
+    A delivered parcel stays for DELIVERED_KEEP after its delivery time. When
+    the API gives no usable time, the moment it was first seen delivered is
+    used; `first_seen_delivered` (number → time) carries that between calls.
+    """
+    parcels: dict[str, dict] = {}
+    for row in rows:
+        parcel = to_parcel(row)
+        if parcel is None or parcel["Number"] in parcels:
+            continue
+        number = parcel["Number"]
+        if parcel["Delivered"]:
+            delivered_at = _parse(_first(row, DELIVERY_TIME_FIELDS)) or first_seen_delivered.setdefault(number, now)
+            if now - delivered_at >= DELIVERED_KEEP:
+                continue
+        parcels[number] = parcel
+    for number in [n for n in first_seen_delivered if n not in parcels]:
+        # Keep the entry while the parcel is still returned by the API (so an
+        # expired one does not restart its 24 hours); forget it once it is gone.
+        if not any(_text(row.get("Number")) == number for row in rows):
+            del first_seen_delivered[number]
+    return sorted(parcels.values(), key=_sort_key)
+
+
+def waiting_count(parcels: list[dict]) -> int:
+    """How many of the listed parcels are not delivered yet."""
+    return sum(1 for parcel in parcels if not parcel["Delivered"])
