@@ -1,7 +1,13 @@
 node_modules/
 .DS_Store
 *.log
-# dist/ is committed on purpose: HACS installs from it.
+# custom_components/nova_poshta_tracker/frontend/ is build output committed on
+# purpose: HACS installs the integration folder as it is in the repository.
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
 
 # Local Home Assistant settings
 .env.local

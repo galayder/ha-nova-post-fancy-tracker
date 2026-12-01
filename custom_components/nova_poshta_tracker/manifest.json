@@ -1,0 +1,13 @@
+{
+  "domain": "nova_poshta_tracker",
+  "name": "Nova Poshta Tracker",
+  "codeowners": ["@galayder"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/galayder/ha-nova-post-tracker",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/galayder/ha-nova-post-tracker/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

@@ -1,6 +1,4 @@
 {
   "name": "Nova Poshta Tracker",
-  "filename": "nova-poshta-card.js",
-  "content_in_root": false,
   "homeassistant": "2024.8.0"
 }

@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 const require = createRequire(import.meta.url);
 
 /**
- * Runtime files copied next to the bundle, so Home Assistant serves them
+ * Runtime files copied next to the bundle, so the integration serves them
  * itself (see src/assets.ts): the Rive engine (.wasm) and the card's .riv.
  */
 const ASSET_FILES: Record<string, string> = {
@@ -44,9 +44,9 @@ export default defineConfig({
   define: { __ASSET_HASHES__: JSON.stringify(assetHashes()) },
   plugins: [riveAssets()],
   build: {
-    outDir: "dist",
+    outDir: "custom_components/nova_poshta_tracker/frontend",
     emptyOutDir: true,
-    sourcemap: true,
+    sourcemap: false,
     target: "es2022",
     lib: {
       entry: resolve(import.meta.dirname, "src/index.ts"),

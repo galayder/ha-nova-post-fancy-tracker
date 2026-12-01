@@ -15074,6 +15074,4 @@ Ct(), customElements.get("nova-poshta-card") || customElements.define(vt, St), w
 	description: "An animated tracker for a Nova Poshta parcel.",
 	preview: !0,
 	documentationURL: "https://github.com/galayder/ha-nova-post-tracker"
-}), console.info("%c NOVA POSHTA TRACKER %c v0.1.0 ", "color:#fff;background:#da291c", "color:#da291c;background:#fff");
-
-//# sourceMappingURL=nova-poshta-card.js.map
+}), console.info("%c NOVA POSHTA TRACKER %c v0.2.0 ", "color:#fff;background:#da291c", "color:#da291c;background:#fff");

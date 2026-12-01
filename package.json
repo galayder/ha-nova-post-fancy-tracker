@@ -1,9 +1,9 @@
 {
   "name": "ha-nova-post-tracker",
-  "version": "0.1.0",
-  "description": "An animated Nova Poshta parcel tracker card for Home Assistant dashboards",
+  "version": "0.2.0",
+  "description": "Nova Poshta parcels in Home Assistant: an account integration with an animated tracker card",
   "type": "module",
-  "module": "dist/nova-poshta-card.js",
+  "module": "custom_components/nova_poshta_tracker/frontend/nova-poshta-card.js",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build",
@@ -11,7 +11,8 @@
     "test": "vitest run",
     "rive:verify": "rive rives/source/nova-poshta-tracker --verify",
     "rive:build": "node scripts/build-rive.mjs",
-    "ha:deploy": "npm run build && node scripts/ha-deploy.mjs"
+    "ha:deploy": "npm run build && node scripts/ha-deploy.mjs",
+    "check:version": "node scripts/check-version.mjs"
   },
   "keywords": [
     "home-assistant",
