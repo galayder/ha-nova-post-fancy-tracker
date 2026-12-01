@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+# dist/ is committed on purpose: HACS installs from it.
+
+# Local Home Assistant settings
+.env.local
+
+# Rive CLI build output (the shipped file is rives/compiled/)
+build/
+
+# Local agent workspace
+.superpowers/

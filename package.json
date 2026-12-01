@@ -1,0 +1,38 @@
+{
+  "name": "ha-nova-post-tracker",
+  "version": "0.1.0",
+  "description": "An animated Nova Poshta parcel tracker card for Home Assistant dashboards",
+  "type": "module",
+  "module": "dist/nova-poshta-card.js",
+  "scripts": {
+    "dev": "vite build --watch --mode development",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "rive:verify": "rive rives/source/nova-poshta-tracker --verify",
+    "rive:build": "node scripts/build-rive.mjs",
+    "ha:deploy": "npm run build && node scripts/ha-deploy.mjs"
+  },
+  "keywords": [
+    "home-assistant",
+    "lovelace",
+    "rive",
+    "nova-poshta"
+  ],
+  "author": "Oleh Stepanenko",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/galayder/ha-nova-post-tracker.git"
+  },
+  "dependencies": {
+    "@rive-app/webgl2": "^2.49.4",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0"
+  }
+}

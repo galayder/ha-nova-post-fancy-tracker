@@ -1,0 +1,31 @@
+# Paste into configuration.yaml (merge with an existing `sensor:` list), then
+# restart Home Assistant or reload REST entities.
+#
+# Replace DOCUMENT_NUMBER with the parcel's tracking number (ТТН) and
+# RECIPIENT_PHONE with the sender's or recipient's phone, e.g. 380501234567
+# (the API returns fuller details when the phone matches; "" also works).
+# YOUR_API_KEY is from the Nova Poshta business cabinet: Settings → Security.
+sensor:
+  - platform: rest
+    name: Nova Poshta parcel
+    unique_id: nova_poshta_parcel
+    resource: https://api.novaposhta.ua/v2.0/json/
+    method: POST
+    headers:
+      Content-Type: application/json
+    payload: >-
+      {"apiKey": "YOUR_API_KEY",
+       "modelName": "TrackingDocument",
+       "calledMethod": "getStatusDocuments",
+       "methodProperties": {"Documents": [
+         {"DocumentNumber": "DOCUMENT_NUMBER", "Phone": "RECIPIENT_PHONE"}]}}
+    # The state is the numeric StatusCode the card maps to a stage.
+    value_template: "{{ value_json.data[0].StatusCode }}"
+    json_attributes_path: "$.data[0]"
+    json_attributes:
+      - Status
+      - WarehouseRecipient
+      - ScheduledDeliveryDate
+      - Number
+    scan_interval: 900
+    timeout: 20
