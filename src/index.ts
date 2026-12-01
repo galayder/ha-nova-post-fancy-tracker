@@ -9,7 +9,7 @@ if (!window.customCards.some((card) => card.type === NOVA_POSHTA_CARD_TAG)) {
   window.customCards.push({
     type: NOVA_POSHTA_CARD_TAG,
     name: "Nova Poshta Tracker",
-    description: "An animated tracker for a Nova Poshta parcel.",
+    description: "Animated trackers for every Nova Poshta parcel on its way to you.",
     preview: true,
     documentationURL: "https://github.com/galayder/ha-nova-post-tracker",
   });

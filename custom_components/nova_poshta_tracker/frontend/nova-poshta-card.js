@@ -280,7 +280,7 @@ function j(e, t, n = e, r) {
 	let i = r === void 0 ? n._$Cl : n._$Co?.[r], a = re(t) ? void 0 : t._$litDirective$;
 	return i?.constructor !== a && (i?._$AO?.(!1), a === void 0 ? i = void 0 : (i = new a(e), i._$AT(e, n, r)), r === void 0 ? n._$Cl = i : (n._$Co ??= [])[r] = i), i !== void 0 && (t = j(e, i._$AS(e, t.values), i, r)), t;
 }
-var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, fe, pe, V, H, U, W, me, he, ge, _e, G, ve, K, q, ye, be, xe = t((() => {
+var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, fe, pe, V, H, U, W, me, he, ge, _e, G, ve, K, q, ye, be, xe, J = t((() => {
 	ee = globalThis, M = (e) => e, N = ee.trustedTypes, P = N ? N.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, F = "$lit$", I = `lit$${Math.random().toFixed(9).slice(2)}$`, L = "?" + I, te = `<${L}>`, R = document, ne = () => R.createComment(""), re = (e) => e === null || typeof e != "object" && typeof e != "function", z = Array.isArray, ie = (e) => z(e) || typeof e?.[Symbol.iterator] == "function", ae = "[ 	\n\f\r]", oe = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, se = /-->/g, ce = />/g, le = RegExp(`>|${ae}(?:([^\\s"'>=/]+)(${ae}*=${ae}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), ue = /'/g, B = /"/g, de = /^(?:script|style|textarea|title)$/i, fe = (e) => (t, ...n) => ({
 		_$litType$: e,
 		strings: t,
@@ -490,7 +490,22 @@ var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, f
 		_$AI(e) {
 			j(this, e);
 		}
-	}, (0, ee.litHtmlPolyfillSupport)?.(he, _e), (ee.litHtmlVersions ??= []).push("3.3.3"), be = (e, t, n) => {
+	}, be = {
+		M: F,
+		P: I,
+		A: L,
+		C: 1,
+		L: me,
+		R: ge,
+		D: ie,
+		V: j,
+		I: _e,
+		H: G,
+		N: K,
+		U: q,
+		B: ve,
+		F: ye
+	}, (0, ee.litHtmlPolyfillSupport)?.(he, _e), (ee.litHtmlVersions ??= []).push("3.3.3"), xe = (e, t, n) => {
 		let r = n?.renderBefore ?? t, i = r._$litPart$;
 		if (i === void 0) {
 			let e = n?.renderBefore ?? null;
@@ -498,8 +513,8 @@ var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, f
 		}
 		return i._$AI(e), i;
 	};
-})), J, Y, Se = t((() => {
-	k(), k(), xe(), xe(), J = globalThis, Y = class extends O {
+})), Se, Y, Ce = t((() => {
+	k(), k(), J(), J(), Se = globalThis, Y = class extends O {
 		constructor() {
 			super(...arguments), this.renderOptions = { host: this }, this._$Do = void 0;
 		}
@@ -509,7 +524,7 @@ var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, f
 		}
 		update(e) {
 			let t = this.render();
-			this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = be(t, this.renderRoot, this.renderOptions);
+			this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = xe(t, this.renderRoot, this.renderOptions);
 		}
 		connectedCallback() {
 			super.connectedCallback(), this._$Do?.setConnected(!0);
@@ -520,25 +535,25 @@ var ee, M, N, P, F, I, L, te, R, ne, re, z, ie, ae, oe, se, ce, le, ue, B, de, f
 		render() {
 			return V;
 		}
-	}, Y._$litElement$ = !0, Y.finalized = !0, J.litElementHydrateSupport?.({ LitElement: Y }), (0, J.litElementPolyfillSupport)?.({ LitElement: Y }), (J.litElementVersions ??= []).push("4.2.2");
-})), Ce = t((() => {})), we = t((() => {
-	k(), xe(), Se(), Ce();
-})), Te = t((() => {}));
+	}, Y._$litElement$ = !0, Y.finalized = !0, Se.litElementHydrateSupport?.({ LitElement: Y }), (0, Se.litElementPolyfillSupport)?.({ LitElement: Y }), (Se.litElementVersions ??= []).push("4.2.2");
+})), we = t((() => {})), Te = t((() => {
+	k(), J(), Ce(), we();
+})), Ee = t((() => {}));
 // node_modules/@lit/reactive-element/decorators/property.js
-function Ee(e) {
-	return (t, n) => typeof n == "object" ? Oe(e, t, n) : ((e, t, n) => {
+function De(e) {
+	return (t, n) => typeof n == "object" ? ke(e, t, n) : ((e, t, n) => {
 		let r = t.hasOwnProperty(n);
 		return t.constructor.createProperty(n, e), r ? Object.getOwnPropertyDescriptor(t, n) : void 0;
 	})(e, t, n);
 }
-var De, Oe, ke = t((() => {
-	k(), De = {
+var Oe, ke, Ae = t((() => {
+	k(), Oe = {
 		attribute: !0,
 		type: String,
 		converter: T,
 		reflect: !1,
 		hasChanged: E
-	}, Oe = (e = De, t, n) => {
+	}, ke = (e = Oe, t, n) => {
 		let { kind: r, metadata: i } = n, a = globalThis.litPropertyMetadata.get(i);
 		if (a === void 0 && globalThis.litPropertyMetadata.set(i, a = /* @__PURE__ */ new Map()), r === "setter" && ((e = Object.create(e)).wrapped = !0), a.set(n.name, e), r === "accessor") {
 			let { name: r } = n;
@@ -563,20 +578,20 @@ var De, Oe, ke = t((() => {
 	};
 }));
 // node_modules/@lit/reactive-element/decorators/state.js
-function Ae(e) {
-	return Ee({
+function je(e) {
+	return De({
 		...e,
 		state: !0,
 		attribute: !1
 	});
 }
-var je = t((() => {
-	ke();
-})), X, Me = t((() => {
-	X = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
+var X = t((() => {
+	Ae();
+})), Me, Ne = t((() => {
+	Me = (e, t, n) => (n.configurable = !0, n.enumerable = !0, Reflect.decorate && typeof t != "object" && Object.defineProperty(e, t, n), n);
 }));
 // node_modules/@lit/reactive-element/decorators/query.js
-function Ne(e, t) {
+function Pe(e, t) {
 	return (n, r, i) => {
 		let a = (t) => t.renderRoot?.querySelector(e) ?? null;
 		if (t) {
@@ -591,21 +606,213 @@ function Ne(e, t) {
 					}
 				};
 			})();
-			return X(n, r, { get() {
+			return Me(n, r, { get() {
 				let n = e.call(this);
 				return n === void 0 && (n = a(this), (n !== null || this.hasUpdated) && t.call(this, n)), n;
 			} });
 		}
-		return X(n, r, { get() {
+		return Me(n, r, { get() {
 			return a(this);
 		} });
 	};
 }
-var Pe = t((() => {
-	Me();
-})), Fe = t((() => {})), Ie = t((() => {})), Le = t((() => {})), Re = t((() => {})), Z = t((() => {
-	Te(), ke(), je(), Pe(), Fe(), Ie(), Le(), Re();
-})), ze = /* @__PURE__ */ n(((e, t, n) => {
+var Fe = t((() => {
+	Ne();
+})), Ie = t((() => {})), Le = t((() => {})), Re = t((() => {})), Z = t((() => {})), ze = t((() => {
+	Ee(), Ae(), X(), Fe(), Ie(), Le(), Re(), Z();
+})), Be, Ve, He, Ue = t((() => {
+	Be = {
+		ATTRIBUTE: 1,
+		CHILD: 2,
+		PROPERTY: 3,
+		BOOLEAN_ATTRIBUTE: 4,
+		EVENT: 5,
+		ELEMENT: 6
+	}, Ve = (e) => (...t) => ({
+		_$litDirective$: e,
+		values: t
+	}), He = class {
+		constructor(e) {}
+		get _$AU() {
+			return this._$AM._$AU;
+		}
+		_$AT(e, t, n) {
+			this._$Ct = e, this._$AM = t, this._$Ci = n;
+		}
+		_$AS(e, t) {
+			return this.update(e, t);
+		}
+		update(e, t) {
+			return this.render(...t);
+		}
+	};
+})), We, Ge, Ke, qe, Je, Ye, Xe, Ze, Qe, $e = t((() => {
+	J(), {I: We} = be, Ge = (e) => e, Ke = () => document.createComment(""), qe = (e, t, n) => {
+		let r = e._$AA.parentNode, i = t === void 0 ? e._$AB : t._$AA;
+		if (n === void 0) {
+			let t = r.insertBefore(Ke(), i), a = r.insertBefore(Ke(), i);
+			n = new We(t, a, e, e.options);
+		} else {
+			let t = n._$AB.nextSibling, a = n._$AM, o = a !== e;
+			if (o) {
+				let t;
+				n._$AQ?.(e), n._$AM = e, n._$AP !== void 0 && (t = e._$AU) !== a._$AU && n._$AP(t);
+			}
+			if (t !== i || o) {
+				let e = n._$AA;
+				for (; e !== t;) {
+					let t = Ge(e).nextSibling;
+					Ge(r).insertBefore(e, i), e = t;
+				}
+			}
+		}
+		return n;
+	}, Je = (e, t, n = e) => (e._$AI(t, n), e), Ye = {}, Xe = (e, t = Ye) => e._$AH = t, Ze = (e) => e._$AH, Qe = (e) => {
+		e._$AR(), e._$AA.remove();
+	};
+})), et, tt, nt = t((() => {
+	J(), Ue(), $e(), et = (e, t, n) => {
+		let r = /* @__PURE__ */ new Map();
+		for (let i = t; i <= n; i++) r.set(e[i], i);
+		return r;
+	}, tt = Ve(class extends He {
+		constructor(e) {
+			if (super(e), e.type !== Be.CHILD) throw Error("repeat() can only be used in text expressions");
+		}
+		dt(e, t, n) {
+			let r;
+			n === void 0 ? n = t : t !== void 0 && (r = t);
+			let i = [], a = [], o = 0;
+			for (let t of e) i[o] = r ? r(t, o) : o, a[o] = n(t, o), o++;
+			return {
+				values: a,
+				keys: i
+			};
+		}
+		render(e, t, n) {
+			return this.dt(e, t, n).values;
+		}
+		update(e, [t, n, r]) {
+			let i = Ze(e), { values: a, keys: o } = this.dt(t, n, r);
+			if (!Array.isArray(i)) return this.ut = o, a;
+			let s = this.ut ??= [], c = [], l, u, d = 0, f = i.length - 1, p = 0, m = a.length - 1;
+			for (; d <= f && p <= m;) if (i[d] === null) d++;
+			else if (i[f] === null) f--;
+			else if (s[d] === o[p]) c[p] = Je(i[d], a[p]), d++, p++;
+			else if (s[f] === o[m]) c[m] = Je(i[f], a[m]), f--, m--;
+			else if (s[d] === o[m]) c[m] = Je(i[d], a[m]), qe(e, c[m + 1], i[d]), d++, m--;
+			else if (s[f] === o[p]) c[p] = Je(i[f], a[p]), qe(e, i[d], i[f]), f--, p++;
+			else if (l === void 0 && (l = et(o, p, m), u = et(s, d, f)), l.has(s[d])) {
+				if (l.has(s[f])) {
+					let t = u.get(o[p]), n = t === void 0 ? null : i[t];
+					if (n === null) {
+						let t = qe(e, i[d]);
+						Je(t, a[p]), c[p] = t;
+					} else c[p] = Je(n, a[p]), qe(e, i[d], n), i[t] = null;
+					p++;
+				} else Qe(i[f]), f--;
+			} else Qe(i[d]), d++;
+			for (; p <= m;) {
+				let t = qe(e, c[m + 1]);
+				Je(t, a[p]), c[p++] = t;
+			}
+			for (; d <= f;) {
+				let e = i[d++];
+				e !== null && Qe(e);
+			}
+			return this.ut = o, Xe(e, c), V;
+		}
+	});
+})), rt = t((() => {
+	nt();
+}));
+// src/parcels.ts
+function it(e) {
+	return Object.entries(e.entities ?? {}).filter(([e, t]) => t.platform === "nova_poshta_tracker" && e.startsWith("sensor.")).map(([e]) => e).sort();
+}
+function at(e) {
+	if (!e || typeof e != "object") return;
+	let t = e;
+	if (typeof t.Number != "string" || !t.Number) return;
+	let n = {
+		Number: t.Number,
+		Delivered: t.Delivered === !0
+	};
+	for (let e of pt) n[e] = typeof t[e] == "string" ? t[e] : "";
+	return n;
+}
+function ot(e, t) {
+	let n = (e) => [
+		ft.has(e.StatusCode) ? "0" : "1",
+		e.Delivered ? "1" : "0",
+		e.ScheduledDeliveryDate || "9999",
+		e.Number
+	].join("|");
+	return n(e) < n(t) ? -1 : +(n(e) > n(t));
+}
+function st(e, t) {
+	if (!e) return {
+		source: "none",
+		parcels: []
+	};
+	let n = (t ? [t] : it(e)).map((t) => e.states[t]).filter((e) => e !== void 0);
+	if (!n.length) return {
+		source: "none",
+		parcels: []
+	};
+	let r = n.filter((e) => !["unavailable", "unknown"].includes(e.state));
+	if (!r.length) return {
+		source: "unreachable",
+		parcels: []
+	};
+	let i = /* @__PURE__ */ new Map();
+	for (let e of r) {
+		let t = e.attributes.parcels;
+		if (Array.isArray(t)) for (let e of t) {
+			let t = at(e);
+			t && !i.has(t.Number) && i.set(t.Number, t);
+		}
+	}
+	return {
+		source: "ok",
+		parcels: [...i.values()].sort(ot)
+	};
+}
+function ct(e) {
+	return [e.Sender, e.Description].filter(Boolean).join(" · ") || "Nova Poshta";
+}
+function lt(e) {
+	let t = e.max_parcels;
+	return typeof t != "number" || !Number.isFinite(t) ? 3 : Math.min(dt, Math.max(1, Math.floor(t)));
+}
+var ut, dt, ft, pt, mt = t((() => {
+	ut = "nova_poshta_tracker", dt = 8, ft = /* @__PURE__ */ new Set(["7", "8"]), pt = [
+		"StatusCode",
+		"Status",
+		"WarehouseRecipient",
+		"ScheduledDeliveryDate",
+		"Sender",
+		"Description"
+	];
+}));
+// src/strings.ts
+function ht(e, t, n) {
+	return (e?.language?.toLowerCase().startsWith("uk") ? gt.uk : gt.en)[t].replace("{n}", String(n ?? ""));
+}
+var gt, _t = t((() => {
+	gt = {
+		en: {
+			empty: "No parcels on the way",
+			unreachable: "Can't reach Nova Poshta",
+			more: "+{n} more"
+		},
+		uk: {
+			empty: "Посилок у дорозі немає",
+			unreachable: "Немає зв'язку з Новою поштою",
+			more: "ще {n}"
+		}
+	};
+})), vt = /* @__PURE__ */ n(((e, t, n) => {
 	var r;
 	(function(n, i) {
 		typeof e == "object" && typeof t == "object" ? t.exports = i() : typeof r == "function" && r.amd ? r([], i) : typeof e == "object" ? e.rive = i() : n.rive = i();
@@ -7462,12 +7669,12 @@ var Pe = t((() => {
 										error: n,
 										ma: /* @__PURE__ */ new Set(),
 										Ya: null
-									}, Y.push(e), 8 < Y.length && Y.shift(), e;
+									}, Se.push(e), 8 < Se.length && Se.shift(), e;
 								}
 								function C(e, t) {
 									if (!Te(e)) {
 										x(e, t, null);
-										for (let n of Se()) n.postMessage({ riveLane: {
+										for (let n of Y()) n.postMessage({ riveLane: {
 											bytes: e,
 											module: t
 										} });
@@ -7503,10 +7710,10 @@ var Pe = t((() => {
 									return Promise.all(n);
 								}
 								function A(e, t, n) {
-									let r = Y.find((t) => t.ma.has(e));
+									let r = Se.find((t) => t.ma.has(e));
 									if (r === void 0) {
 										let i = t();
-										if (r = Y.find((e) => y(e.N, i)), r === void 0) {
+										if (r = Se.find((e) => y(e.N, i)), r === void 0) {
 											r = x(i, null, null);
 											try {
 												let e = new WebAssembly.Module(i);
@@ -7770,13 +7977,13 @@ var Pe = t((() => {
 									Aa: 0,
 									Ba: 0,
 									Da: 0
-								}, ye = r.riveScriptingValidate ?? ((e) => WebAssembly.validate(e)), be = !0 === r.riveScriptingLaneTwin, xe = null, J = (e) => typeof SharedArrayBuffer == "function" && e.La?.buffer instanceof SharedArrayBuffer, Y = [], Se = () => [], Ce = null, we = b({
+								}, ye = r.riveScriptingValidate ?? ((e) => WebAssembly.validate(e)), be = !0 === r.riveScriptingLaneTwin, xe = null, J = (e) => typeof SharedArrayBuffer == "function" && e.La?.buffer instanceof SharedArrayBuffer, Se = [], Y = () => [], Ce = null, we = b({
 									fc: () => Ce !== null,
 									start() {
 										let e = G.exports._rive_web_parallel_team_thread();
 										return e === 0 ? null : Ce(e) ?? null;
 									}
-								}), Te = (e) => Y.some((t) => y(t.N, e)), Ee = (e) => {
+								}), Te = (e) => Se.some((t) => y(t.N, e)), Ee = (e) => {
 									we.message(e) || (e = e?.riveLane, e !== void 0 && C(e.bytes, e.module));
 								}, De = globalThis.process?.Fk?.("worker_threads");
 								!1 === De?.Gk ? De.Kk.i("message", Ee) : globalThis.WorkerGlobalScope !== void 0 && globalThis.addEventListener("message", (e) => Ee(e.data));
@@ -7797,7 +8004,7 @@ var Pe = t((() => {
 										}
 									},
 									Dk(e, t) {
-										Se = e, Ce = t;
+										Y = e, Ce = t;
 									},
 									register(e, t) {
 										t = t.slice(), K.set(e, {
@@ -8341,7 +8548,7 @@ var Pe = t((() => {
 						}, J = (e, t, n) => {
 							function r(t) {
 								if (t = n(t), t.length !== e.length) throw new xe("Mismatched type converter count");
-								for (var r = 0; r < e.length; ++r) Se(e[r], t[r]);
+								for (var r = 0; r < e.length; ++r) Y(e[r], t[r]);
 							}
 							e.forEach((e) => be[e] = t);
 							var i = Array(t.length), a = [], o = 0;
@@ -8350,7 +8557,7 @@ var Pe = t((() => {
 							}));
 							a.length === 0 && r(i);
 						};
-						function Y(e, t, n = {}) {
+						function Se(e, t, n = {}) {
 							var r = t.name;
 							if (!e) throw new B(`type "${r}" must have a positive integer typeid pointer`);
 							if (W.hasOwnProperty(e)) {
@@ -8359,8 +8566,8 @@ var Pe = t((() => {
 							}
 							W[e] = t, delete be[e], ye.hasOwnProperty(e) && (t = ye[e], delete ye[e], t.forEach((e) => e()));
 						}
-						function Se(e, t, n = {}) {
-							return Y(e, t, n);
+						function Y(e, t, n = {}) {
+							return Se(e, t, n);
 						}
 						var Ce = (e) => {
 							throw new B(e.m.v.o.name + " instance already deleted");
@@ -9079,7 +9286,7 @@ var Pe = t((() => {
 							},
 							_embind_register_bigint: () => {},
 							_embind_register_bool: (e, t, n, r) => {
-								t = V(t), Se(e, {
+								t = V(t), Y(e, {
 									name: t,
 									s: function(e) {
 										return !!e;
@@ -9230,12 +9437,12 @@ var Pe = t((() => {
 									}), [];
 								});
 							},
-							_embind_register_emval: (e) => Se(e, Ze),
+							_embind_register_emval: (e) => Y(e, Ze),
 							_embind_register_enum: (e, t, n, i, a) => {
 								switch (t = V(t), a = a === 0 ? "object" : a === 1 ? "number" : "string", a) {
 									case "object":
 										function s() {}
-										s.values = {}, Se(e, {
+										s.values = {}, Y(e, {
 											name: t,
 											constructor: s,
 											valueType: a,
@@ -9249,7 +9456,7 @@ var Pe = t((() => {
 										break;
 									case "number":
 										var o = {};
-										Se(e, {
+										Y(e, {
 											name: t,
 											Za: o,
 											valueType: a,
@@ -9259,7 +9466,7 @@ var Pe = t((() => {
 											H: null
 										}), Oe(t, o), delete r[t].T;
 										break;
-									case "string": o = {}, Se(e, {
+									case "string": o = {}, Y(e, {
 										name: t,
 										Mb: {},
 										Gb: {},
@@ -9292,7 +9499,7 @@ var Pe = t((() => {
 								}
 							},
 							_embind_register_float: (e, t, n) => {
-								t = V(t), Se(e, {
+								t = V(t), Y(e, {
 									name: t,
 									s: (e) => e,
 									B: (e, t) => t,
@@ -9313,7 +9520,7 @@ var Pe = t((() => {
 									var o = 32 - 8 * n;
 									a = (e) => e << o >>> o, i = a(i);
 								}
-								Se(e, {
+								Y(e, {
 									name: t,
 									s: a,
 									B: (e, t) => t,
@@ -9335,14 +9542,14 @@ var Pe = t((() => {
 									Float32Array,
 									Float64Array
 								][t];
-								n = V(n), Se(e, {
+								n = V(n), Y(e, {
 									name: n,
 									s: r,
 									J: r
 								}, { Cc: !0 });
 							},
 							_embind_register_std_string: (e, t) => {
-								t = V(t), Se(e, {
+								t = V(t), Y(e, {
 									name: t,
 									s(e) {
 										var t = (t = e + 4) ? se(C, t, D[e >> 2], !0) : "";
@@ -9364,7 +9571,7 @@ var Pe = t((() => {
 							_embind_register_std_wstring: (e, t, n) => {
 								if (n = V(n), t === 2) var r = it, i = at, a = ot;
 								else r = st, i = ct, a = lt;
-								Se(e, {
+								Y(e, {
 									name: n,
 									s: (e) => {
 										var n = r(e + 4, D[e >> 2] * t, !0);
@@ -9401,7 +9608,7 @@ var Pe = t((() => {
 								});
 							},
 							_embind_register_void: (e, t) => {
-								t = V(t), Se(e, {
+								t = V(t), Y(e, {
 									Ec: !0,
 									name: t,
 									s: () => {},
@@ -12295,7 +12502,7 @@ var Pe = t((() => {
 				SemanticMode: () => i.SemanticMode,
 				StateMachineInput: () => v,
 				StateMachineInputType: () => _,
-				Testing: () => Se,
+				Testing: () => Y,
 				ViewModel: () => V,
 				ViewModelInstance: () => W,
 				ViewModelInstanceArtboard: () => xe,
@@ -12616,7 +12823,7 @@ var Pe = t((() => {
 					r === void 0 && (r = []), i === void 0 && (i = []), this.runtime = e, this.artboard = t, this.eventManager = n, this.animations = r, this.stateMachines = i;
 				}
 				return t.prototype.add = function(t, n, r, i) {
-					if (r === void 0 && (r = !0), i === void 0 && (i = !1), t = Y(t), t.length === 0) this.animations.forEach(function(e) {
+					if (r === void 0 && (r = !0), i === void 0 && (i = !1), t = Se(t), t.length === 0) this.animations.forEach(function(e) {
 						return e.playing = n;
 					}), this.stateMachines.forEach(function(e) {
 						return e.playing = n;
@@ -12726,7 +12933,7 @@ var Pe = t((() => {
 					configurable: !0
 				}), t.prototype.stop = function(e) {
 					var t = this;
-					e = Y(e);
+					e = Se(e);
 					var n = [];
 					if (e.length === 0) n = this.animations.map(function(e) {
 						return e.name;
@@ -13025,8 +13232,8 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 					startingAnimationNames: [],
 					startingStateMachineNames: [t]
 				} : {
-					startingAnimationNames: Y(n),
-					startingStateMachineNames: Y(r)
+					startingAnimationNames: Se(n),
+					startingStateMachineNames: Se(r)
 				};
 			}, de = function() {
 				function e(e) {
@@ -13730,28 +13937,28 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 				}, e.prototype.play = function(e, t) {
 					var n = this;
 					I(e, "play");
-					var r = Y(e);
+					var r = Se(e);
 					this.readyForPlaying ? (this.animator.play(r), this.warnIfLinearAnimationNames(r, "play"), this.syncSemanticsOnStateMachines(), this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.setupRiveListeners(), this.startRendering()) : this.taskQueue.add({ action: function() {
 						return n.play(e, t);
 					} });
 				}, e.prototype.pause = function(e) {
 					var t = this;
 					I(e, "pause");
-					var n = Y(e);
+					var n = Se(e);
 					this.readyForPlaying ? (this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.animator.pause(n), this.removeFromSettledInstancesIfNotPlaying(), this.warnIfLinearAnimationNames(n, "pause")) : this.taskQueue.add({ action: function() {
 						return t.pause(e);
 					} });
 				}, e.prototype.scrub = function(e, t) {
 					var n = this;
 					F(j.scrub, "`scrub()` is deprecated and will be removed in a future major version: use a state machine to control playback instead.");
-					var r = Y(e);
+					var r = Se(e);
 					this.readyForPlaying ? (this.animator.scrub(r, t || 0), this.drawFrame()) : this.taskQueue.add({ action: function() {
 						return n.scrub(e, t);
 					} });
 				}, e.prototype.stop = function(e) {
 					var t = this;
 					I(e, "stop");
-					var n = Y(e);
+					var n = Se(e);
 					this.readyForPlaying ? (this.warnIfLinearAnimationNames(n, "stop"), this.animator && this.animator.stop(n), this.eventCleanup && this.eventCleanup(), this.cleanupKeyboardInteractions(), this.cleanupSemantics(), this.removeFromSettledInstancesIfNotPlaying()) : this.taskQueue.add({ action: function() {
 						return t.stop(e);
 					} });
@@ -14681,9 +14888,9 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 						}
 					});
 				});
-			}, Y = function(e) {
+			}, Se = function(e) {
 				return typeof e == "string" ? [e] : e instanceof Array ? e : [];
-			}, Se = {
+			}, Y = {
 				EventManager: R,
 				TaskQueueManager: ne
 			}, Ce = function(e) {
@@ -14731,201 +14938,130 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 			};
 		})(), r;
 	})());
-})), Be = t((() => {}));
+})), yt = t((() => {}));
 // src/assets.ts
-function Ve(e) {
+function Q(e) {
 	return {
 		"rive.wasm": "86972af4e9",
 		"rive_fallback.wasm": "15643b1e65",
 		"nova-poshta-tracker.riv": "8a64d3d841"
 	}[e] ?? "2.55.1";
 }
-function He(e) {
-	return new URL(`${e}?v=${Ve(e)}`, Ue).href;
+function bt(e) {
+	return new URL(`${e}?v=${Q(e)}`, xt).href;
 }
-var Ue, We = t((() => {
-	Be(), Ue = import.meta.url;
-})), Ge, Ke = t((() => {
-	Ge = ze(), We(), Ge.RuntimeLoader.setWasmUrl(He("rive.wasm")), Ge.RuntimeLoader.setWasmFallbackUrl(He("rive_fallback.wasm"));
+var xt, St = t((() => {
+	yt(), xt = import.meta.url;
+})), Ct, wt = t((() => {
+	Ct = vt(), St(), Ct.RuntimeLoader.setWasmUrl(bt("rive.wasm")), Ct.RuntimeLoader.setWasmFallbackUrl(bt("rive_fallback.wasm"));
 }));
 // src/theme-colors.ts
-function qe(e, t) {
+function Tt(e, t) {
 	if (!e.trim() || !CSS.supports("color", e.trim())) return;
-	if (Ye === void 0) {
+	if (Dt === void 0) {
 		let e = document.createElement("canvas");
-		e.width = e.height = 1, Ye = e.getContext("2d", { willReadFrequently: !0 });
+		e.width = e.height = 1, Dt = e.getContext("2d", { willReadFrequently: !0 });
 	}
-	if (!Ye) return;
-	Ye.clearRect(0, 0, 1, 1);
-	for (let n of [t, e]) n && CSS.supports("color", n.trim()) && (Ye.fillStyle = n.trim(), Ye.fillRect(0, 0, 1, 1));
-	let [n, r, i, a] = Ye.getImageData(0, 0, 1, 1).data;
+	if (!Dt) return;
+	Dt.clearRect(0, 0, 1, 1);
+	for (let n of [t, e]) n && CSS.supports("color", n.trim()) && (Dt.fillStyle = n.trim(), Dt.fillRect(0, 0, 1, 1));
+	let [n, r, i, a] = Dt.getImageData(0, 0, 1, 1).data;
 	return a === 0 ? 0 : (a << 24 | n << 16 | r << 8 | i) >>> 0;
 }
-function Je(e, t) {
+function Et(e, t) {
 	let n = getComputedStyle(e), r = (e) => n.getPropertyValue(e), i = t ? getComputedStyle(t).backgroundColor : void 0;
 	return {
-		text: qe(r("--primary-text-color")) ?? 0xff212121,
-		secondaryText: qe(r("--secondary-text-color")) ?? 0xff727272,
-		track: qe(r("--divider-color"), i) ?? 0xffe0e0e0
+		text: Tt(r("--primary-text-color")) ?? 0xff212121,
+		secondaryText: Tt(r("--secondary-text-color")) ?? 0xff727272,
+		track: Tt(r("--divider-color"), i) ?? 0xffe0e0e0
 	};
 }
-var Ye, Xe = t((() => {}));
+var Dt, Ot = t((() => {}));
 // src/tracker-state.ts
-function Ze(e) {
+function kt(e) {
 	let t = typeof e == "number" ? String(e) : typeof e == "string" ? e.trim() : "";
-	return /^\d+$/.test(t) && st[Number(t)] || ot;
+	return /^\d+$/.test(t) && Rt[Number(t)] || Lt;
 }
-function Qe(e) {
+function At(e) {
 	return typeof e == "string" ? e.trim() : typeof e == "number" ? String(e) : "";
 }
-function $e(e) {
-	return Qe(e).replace(/[ T]00:00(:00)?$/, "");
+function jt(e) {
+	let t = At(e), n = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d)(?::\d\d)?)?$/.exec(t);
+	if (!n) return t.replace(/[ T]00:00(:00)?$/, "");
+	let [, r, i, a] = n;
+	return a && a !== "00:00" ? `${i}.${r} ${a}` : `${i}.${r}`;
 }
-function et(e) {
-	return !e || [
-		"",
-		"unavailable",
-		"unknown",
-		"none"
-	].includes(e.state.trim().toLowerCase());
-}
-function tt(e) {
-	if (et(e)) return lt;
-	let t = Ze(e.state), n = e.attributes, r = $e(n.ScheduledDeliveryDate), i = Qe(n.WarehouseRecipient), a = t.stage >= 2 ? [i, r] : [r, i];
+function Mt(e) {
+	if (!e) return $;
+	let t = kt(e.StatusCode), n = jt(e.ScheduledDeliveryDate), r = At(e.WarehouseRecipient), i = t.stage >= 2 ? [r, n] : [n, r];
 	return {
 		...t,
-		statusLabel: Qe(n.Status) || ct[t.stage],
-		etaLabel: a.filter(Boolean).join(" · ")
+		statusLabel: At(e.Status) || zt[t.stage],
+		etaLabel: i.filter(Boolean).join(" · ")
 	};
 }
-var nt, rt, it, at, ot, st, ct, lt, ut = t((() => {
-	nt = {
+var Nt, Pt, Ft, It, Lt, Rt, zt, $, Bt = t((() => {
+	Nt = {
 		stage: 0,
 		progress: 15,
 		isArrived: !1
-	}, rt = {
+	}, Pt = {
 		stage: 1,
 		progress: 55,
 		isArrived: !1
-	}, it = {
+	}, Ft = {
 		stage: 2,
 		progress: 90,
 		isArrived: !0
-	}, at = {
+	}, It = {
 		stage: 3,
 		progress: 100,
 		isArrived: !1
-	}, ot = {
+	}, Lt = {
 		stage: 4,
 		progress: 0,
 		isArrived: !1
-	}, st = {
-		1: nt,
-		4: rt,
-		5: rt,
-		6: rt,
-		41: rt,
-		101: rt,
-		7: it,
-		8: it,
-		9: at,
-		10: at,
-		11: at
-	}, ct = [
+	}, Rt = {
+		1: Nt,
+		4: Pt,
+		5: Pt,
+		6: Pt,
+		41: Pt,
+		101: Pt,
+		7: Ft,
+		8: Ft,
+		9: It,
+		10: It,
+		11: It
+	}, zt = [
 		"Created",
 		"In transit",
 		"Ready for pickup",
 		"Delivered",
 		"Needs attention"
-	], lt = {
-		...rt,
+	], $ = {
+		...Pt,
 		statusLabel: "In transit",
 		etaLabel: "Preview · no parcel data yet"
 	};
 }));
 // \0@oxc-project+runtime@0.160.0/helpers/esm/decorate.js
-function dt(e, t, n, r) {
+function Vt(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
-var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt = t((() => {
-	we(), Z(), Ct(), pt = [{
-		name: "entity",
-		selector: { entity: { domain: "sensor" } }
-	}, {
-		name: "name",
-		selector: { text: {} }
-	}], mt = {
-		entity: "Parcel sensor (state = StatusCode)",
-		name: "Name (optional)"
-	}, ht = class extends Y {
-		setConfig(e) {
-			this.config = e;
-		}
-		render() {
-			return !this.hass || !this.config ? pe`` : pe`
-      <ha-form
-        .hass=${this.hass}
-        .data=${this.config}
-        .schema=${pt}
-        .computeLabel=${(e) => mt[e.name] ?? e.name}
-        @value-changed=${this.valueChanged}
-      ></ha-form>
-    `;
-		}
-		valueChanged(e) {
-			e.stopPropagation();
-			let t = { ...e.detail.value };
-			t.name || delete t.name, t.entity || delete t.entity, this.dispatchEvent(new CustomEvent("config-changed", {
-				detail: { config: t },
-				bubbles: !0,
-				composed: !0
-			}));
-		}
-	}, dt([Ee({ attribute: !1 })], ht.prototype, "hass", void 0), dt([Ae()], ht.prototype, "config", void 0), customElements.get("nova-poshta-card-editor") || customElements.define(yt, ht);
-})), _t, vt, yt, Q, bt, xt, St, Ct = t((() => {
-	we(), Z(), Ke(), _t = ze(), We(), Xe(), ut(), vt = "nova-poshta-card", yt = "nova-poshta-card-editor", Q = "nova-poshta-tracker.riv", bt = "ParcelTracker", xt = "TrackerSM", St = class extends Y {
+var Ht, Ut, Wt, Gt, Kt, qt, Jt = t((() => {
+	Te(), ze(), wt(), Ht = vt(), St(), mt(), Ot(), Bt(), Ut = "nova-poshta-tracker-row", Wt = "nova-poshta-tracker.riv", Gt = "ParcelTracker", Kt = "TrackerSM", qt = class extends Y {
 		constructor(...e) {
 			super(...e), this.riveReady = !1;
-		}
-		static async getConfigElement() {
-			return await Promise.resolve().then(() => (gt(), ft)), document.createElement(yt);
-		}
-		static getStubConfig(e) {
-			let t = Object.values(e?.states ?? {}).find((e) => e.entity_id.startsWith("sensor.") && "WarehouseRecipient" in e.attributes);
-			return t ? { entity: t.entity_id } : {};
-		}
-		setConfig(e) {
-			if (!e || typeof e != "object") throw Error("Invalid configuration");
-			if (e.entity !== void 0 && typeof e.entity != "string") throw Error("'entity' must be an entity id, e.g. sensor.nova_poshta_parcel");
-			if (e.name !== void 0 && typeof e.name != "string") throw Error("'name' must be text");
-			this.config = { ...e };
-		}
-		getCardSize() {
-			return 3;
-		}
-		getGridOptions() {
-			return {
-				columns: 12,
-				rows: 3,
-				min_columns: 6,
-				min_rows: 3
-			};
 		}
 		connectedCallback() {
 			super.connectedCallback(), this.hasUpdated && !this.rive && this.createRive();
 		}
 		disconnectedCallback() {
 			super.disconnectedCallback(), this.destroyRive();
-		}
-		shouldUpdate(e) {
-			if (e.size === 1 && e.has("hass")) {
-				let t = e.get("hass");
-				return !t || t.themes !== this.hass?.themes || this.entityOf(t) !== this.entity;
-			}
-			return !0;
 		}
 		firstUpdated() {
 			this.createRive();
@@ -14934,25 +15070,15 @@ var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt =
 			this.syncToRive();
 		}
 		render() {
-			if (!this.config) return pe``;
-			let e = this.entity, t = this.config.name ?? e?.attributes.friendly_name ?? "Nova Poshta", n = et(e) ? void 0 : e?.attributes.Number;
+			let e = this.parcel;
 			return pe`
-      <ha-card>
-        <div class="header">
-          <span class="title">${t}</span>
-          ${n ? pe`<span class="number">${n}</span>` : H}
-        </div>
-        <canvas></canvas>
-        ${this.loadError ? pe`<div class="error">${this.loadError}</div>` : H}
-      </ha-card>
+      ${e ? pe`<div class="header">
+            <span class="title">${ct(e)}</span>
+            <span class="number">${e.Number}</span>
+          </div>` : H}
+      <canvas></canvas>
+      ${this.loadError ? pe`<div class="error">${this.loadError}</div>` : H}
     `;
-		}
-		entityOf(e) {
-			let t = this.config?.entity;
-			return t ? e?.states[t] : void 0;
-		}
-		get entity() {
-			return this.entityOf(this.hass);
 		}
 		get viewModel() {
 			return this.riveReady && this.rive?.viewModelInstance || void 0;
@@ -14960,30 +15086,30 @@ var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt =
 		syncToRive() {
 			let e = this.viewModel;
 			if (!e) return;
-			let t = tt(this.entity), n = Je(this, this.renderRoot.querySelector("ha-card")), r = {
+			let t = Mt(this.parcel), n = this.getRootNode(), r = n instanceof ShadowRoot ? n.querySelector("ha-card") : null, i = Et(this, r), a = {
 				stage: t.stage,
 				progress: t.progress
 			};
-			for (let [t, n] of Object.entries(r)) {
+			for (let [t, n] of Object.entries(a)) {
 				let r = e.number(t);
 				r && r.value !== n && (r.value = n);
 			}
-			let i = {
+			let o = {
 				statusLabel: t.statusLabel,
 				etaLabel: t.etaLabel
 			};
-			for (let [t, n] of Object.entries(i)) {
+			for (let [t, n] of Object.entries(o)) {
 				let r = e.string(t);
 				r && r.value !== n && (r.value = n);
 			}
-			let a = e.boolean("isArrived");
-			a && a.value !== t.isArrived && (a.value = t.isArrived);
-			let o = {
-				textColor: n.text,
-				secondaryTextColor: n.secondaryText,
-				trackColor: n.track
+			let s = e.boolean("isArrived");
+			s && s.value !== t.isArrived && (s.value = t.isArrived);
+			let c = {
+				textColor: i.text,
+				secondaryTextColor: i.secondaryText,
+				trackColor: i.track
 			};
-			for (let [t, n] of Object.entries(o)) {
+			for (let [t, n] of Object.entries(c)) {
 				let r = e.color(t);
 				r && r.value !== n && (r.value = n);
 			}
@@ -14996,16 +15122,16 @@ var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt =
 			let e = this.canvas;
 			if (!e || !this.isConnected) return;
 			this.loadError = void 0;
-			let t = He(Q), n = new _t.Rive({
+			let t = bt(Wt), n = new Ht.Rive({
 				canvas: e,
 				src: t,
-				artboard: bt,
-				stateMachine: xt,
+				artboard: Gt,
+				stateMachine: Kt,
 				autoplay: !0,
 				autoBind: !0,
-				layout: new _t.Layout({
-					fit: _t.Fit.Contain,
-					alignment: _t.Alignment.Center
+				layout: new Ht.Layout({
+					fit: Ht.Fit.Contain,
+					alignment: Ht.Alignment.Center
 				}),
 				onLoad: () => {
 					this.rive === n && (this.riveReady = !0, n.resizeDrawingSurfaceToCanvas(this.pixelRatio()), this.syncToRive());
@@ -15025,13 +15151,6 @@ var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt =
 			this.styles = u`
     :host {
       display: block;
-    }
-    ha-card {
-      overflow: hidden;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
     }
     .header {
       display: flex;
@@ -15066,12 +15185,156 @@ var ft = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => ht }), pt, mt, ht, gt =
     }
   `;
 		}
-	}, dt([Ee({ attribute: !1 })], St.prototype, "hass", void 0), dt([Ae()], St.prototype, "config", void 0), dt([Ae()], St.prototype, "loadError", void 0), dt([Ne("canvas")], St.prototype, "canvas", void 0);
+	}, Vt([De({ attribute: !1 })], qt.prototype, "parcel", void 0), Vt([De({ attribute: !1 })], qt.prototype, "themeKey", void 0), Vt([je()], qt.prototype, "loadError", void 0), Vt([Pe("canvas")], qt.prototype, "canvas", void 0), customElements.get("nova-poshta-tracker-row") || customElements.define(Ut, qt);
+})), Yt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Qt }), Xt, Zt, Qt, $t = t((() => {
+	Te(), ze(), rn(), mt(), Xt = [
+		{
+			name: "entity",
+			selector: { entity: {
+				integration: ut,
+				domain: "sensor"
+			} }
+		},
+		{
+			name: "name",
+			selector: { text: {} }
+		},
+		{
+			name: "max_parcels",
+			selector: { number: {
+				min: 1,
+				max: 8,
+				mode: "box"
+			} }
+		}
+	], Zt = {
+		entity: "Account (empty = all connected accounts)",
+		name: "Title (optional)",
+		max_parcels: "Parcels shown at once"
+	}, Qt = class extends Y {
+		setConfig(e) {
+			this.config = e;
+		}
+		render() {
+			return !this.hass || !this.config ? pe`` : pe`
+      <ha-form
+        .hass=${this.hass}
+        .data=${this.config}
+        .schema=${Xt}
+        .computeLabel=${(e) => Zt[e.name] ?? e.name}
+        @value-changed=${this.valueChanged}
+      ></ha-form>
+    `;
+		}
+		valueChanged(e) {
+			e.stopPropagation();
+			let t = { ...e.detail.value };
+			t.name || delete t.name, t.entity || delete t.entity, (t.max_parcels === void 0 || t.max_parcels === null) && delete t.max_parcels, this.dispatchEvent(new CustomEvent("config-changed", {
+				detail: { config: t },
+				bubbles: !0,
+				composed: !0
+			}));
+		}
+	}, Vt([De({ attribute: !1 })], Qt.prototype, "hass", void 0), Vt([je()], Qt.prototype, "config", void 0), customElements.get("nova-poshta-card-editor") || customElements.define(tn, Qt);
+})), en, tn, nn, rn = t((() => {
+	Te(), ze(), rt(), mt(), _t(), Jt(), en = "nova-poshta-card", tn = "nova-poshta-card-editor", nn = class extends Y {
+		static async getConfigElement() {
+			return await Promise.resolve().then(() => ($t(), Yt)), document.createElement(tn);
+		}
+		static getStubConfig() {
+			return {};
+		}
+		setConfig(e) {
+			if (!e || typeof e != "object") throw Error("Invalid configuration");
+			if (e.entity !== void 0 && typeof e.entity != "string") throw Error("'entity' must be an entity id, e.g. sensor.nova_poshta_parcels");
+			if (e.name !== void 0 && typeof e.name != "string") throw Error("'name' must be text");
+			if (e.max_parcels !== void 0 && typeof e.max_parcels != "number") throw Error("'max_parcels' must be a number");
+			this.config = { ...e };
+		}
+		getCardSize() {
+			return 1 + 3 * Math.max(1, this.shown(this.parcelList()));
+		}
+		getGridOptions() {
+			return {
+				columns: 12,
+				min_columns: 6
+			};
+		}
+		parcelList(e = this.hass) {
+			return st(e, this.config?.entity);
+		}
+		shown(e) {
+			return Math.min(e.parcels.length, lt(this.config ?? {}));
+		}
+		sources(e) {
+			return e ? (this.config?.entity ? [this.config.entity] : it(e)).map((t) => e.states[t]) : [];
+		}
+		shouldUpdate(e) {
+			if (e.size === 1 && e.has("hass")) {
+				let t = e.get("hass");
+				if (!t || t.themes !== this.hass?.themes || t.language !== this.hass?.language) return !0;
+				let n = this.sources(t), r = this.sources(this.hass);
+				return n.length !== r.length || n.some((e, t) => e !== r[t]);
+			}
+			return !0;
+		}
+		render() {
+			return this.config ? pe`
+      <ha-card>
+        ${this.config.name ? pe`<div class="card-title">${this.config.name}</div>` : H}
+        ${this.renderBody(this.parcelList())}
+      </ha-card>
+    ` : pe``;
+		}
+		renderBody(e) {
+			let t = this.hass?.themes;
+			if (e.source === "none") return pe`<nova-poshta-tracker-row .themeKey=${t}></nova-poshta-tracker-row>`;
+			if (e.source === "unreachable") return pe`<div class="note warning">${ht(this.hass, "unreachable")}</div>`;
+			if (!e.parcels.length) return pe`<div class="note">${ht(this.hass, "empty")}</div>`;
+			let n = e.parcels.slice(0, this.shown(e)), r = e.parcels.length - n.length;
+			return pe`
+      ${tt(n, (e) => e.Number, (e) => pe`<nova-poshta-tracker-row .parcel=${e} .themeKey=${t}></nova-poshta-tracker-row>`)}
+      ${r > 0 ? pe`<div class="note more">${ht(this.hass, "more", r)}</div>` : H}
+    `;
+		}
+		static {
+			this.styles = u`
+    :host {
+      display: block;
+    }
+    ha-card {
+      overflow: hidden;
+    }
+    .card-title {
+      padding: 16px 6% 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--primary-text-color);
+    }
+    nova-poshta-tracker-row + nova-poshta-tracker-row {
+      border-top: 1px solid var(--divider-color);
+    }
+    .note {
+      padding: 20px 6%;
+      text-align: center;
+      color: var(--secondary-text-color);
+    }
+    .note.warning {
+      color: var(--warning-color, #ffa600);
+    }
+    .note.more {
+      padding: 10px 6% 14px;
+      font-size: 13px;
+      border-top: 1px solid var(--divider-color);
+    }
+  `;
+		}
+	}, Vt([De({ attribute: !1 })], nn.prototype, "hass", void 0), Vt([je()], nn.prototype, "config", void 0);
 }));
-Ct(), customElements.get("nova-poshta-card") || customElements.define(vt, St), window.customCards = window.customCards ?? [], window.customCards.some((e) => e.type === "nova-poshta-card") || window.customCards.push({
-	type: vt,
+rn(), customElements.get("nova-poshta-card") || customElements.define(en, nn), window.customCards = window.customCards ?? [], window.customCards.some((e) => e.type === "nova-poshta-card") || window.customCards.push({
+	type: en,
 	name: "Nova Poshta Tracker",
-	description: "An animated tracker for a Nova Poshta parcel.",
+	description: "Animated trackers for every Nova Poshta parcel on its way to you.",
 	preview: !0,
 	documentationURL: "https://github.com/galayder/ha-nova-post-tracker"
 }), console.info("%c NOVA POSHTA TRACKER %c v0.2.0 ", "color:#fff;background:#da291c", "color:#da291c;background:#fff");

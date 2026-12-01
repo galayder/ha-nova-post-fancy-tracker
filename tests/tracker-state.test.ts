@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { PREVIEW_STATE, poseForStatusCode, trackerState } from "../src/tracker-state";
 
-const entity = (state: string, attributes: Record<string, unknown> = {}) => ({
-  entity_id: "sensor.nova_poshta_parcel",
-  state,
-  attributes,
+import type { Parcel } from "../src/parcels";
+
+const parcel = (code: string, fields: Partial<Parcel> = {}): Parcel => ({
+  Number: "20450000000001",
+  StatusCode: code,
+  Status: "",
+  WarehouseRecipient: "",
+  ScheduledDeliveryDate: "",
+  Sender: "",
+  Description: "",
+  Delivered: false,
+  ...fields,
 });
 
 describe("poseForStatusCode", () => {
@@ -30,15 +38,13 @@ describe("poseForStatusCode", () => {
 });
 
 describe("trackerState", () => {
-  it("shows the preview when the entity is missing or unavailable", () => {
+  it("shows the preview when there is no parcel", () => {
     expect(trackerState(undefined)).toBe(PREVIEW_STATE);
-    expect(trackerState(entity("unavailable"))).toBe(PREVIEW_STATE);
-    expect(trackerState(entity("unknown"))).toBe(PREVIEW_STATE);
   });
 
-  it("uses the sensor's status text, date first while on the way", () => {
+  it("uses the parcel's status text, date first while on the way", () => {
     const state = trackerState(
-      entity("5", {
+      parcel("5", {
         Status: "Відправлення прямує до міста Київ",
         ScheduledDeliveryDate: "2026-12-02 00:00:00",
         WarehouseRecipient: "Відділення №12",
@@ -49,20 +55,30 @@ describe("trackerState", () => {
       progress: 55,
       isArrived: false,
       statusLabel: "Відправлення прямує до міста Київ",
-      etaLabel: "2026-12-02 · Відділення №12",
+      etaLabel: "02.12 · Відділення №12",
     });
   });
 
   it("puts the branch first once the parcel has arrived", () => {
     const state = trackerState(
-      entity("7", { Status: "Прибув на відділення", ScheduledDeliveryDate: "02-12-2026 14:30:00", WarehouseRecipient: "Поштомат №5501" }),
+      parcel("7", { Status: "Прибув на відділення", ScheduledDeliveryDate: "02-12-2026 14:30:00", WarehouseRecipient: "Поштомат №5501" }),
     );
     expect(state.isArrived).toBe(true);
     expect(state.etaLabel).toBe("Поштомат №5501 · 02-12-2026 14:30:00");
   });
 
+  it.each([
+    ["2026-12-03 18:00:00", "03.12 18:00"],
+    ["2026-12-03 00:00:00", "03.12"],
+    ["2026-12-03", "03.12"],
+    ["завтра", "завтра"],
+    ["", ""],
+  ])("shows the expected date %j as %j", (raw, shown) => {
+    expect(trackerState(parcel("5", { ScheduledDeliveryDate: raw })).etaLabel).toBe(shown);
+  });
+
   it("falls back to a stage label and an empty subtitle", () => {
-    expect(trackerState(entity("9"))).toMatchObject({ stage: 3, statusLabel: "Delivered", etaLabel: "" });
-    expect(trackerState(entity("103"))).toMatchObject({ stage: 4, statusLabel: "Needs attention" });
+    expect(trackerState(parcel("9"))).toMatchObject({ stage: 3, statusLabel: "Delivered", etaLabel: "" });
+    expect(trackerState(parcel("103"))).toMatchObject({ stage: 4, statusLabel: "Needs attention" });
   });
 });

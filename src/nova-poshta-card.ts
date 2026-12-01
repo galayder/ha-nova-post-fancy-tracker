@@ -1,35 +1,23 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { property, query, state } from "lit/decorators.js";
-import "./rive-runtime"; // must run before any Rive instance is created
-import { Alignment, Fit, Layout, Rive, type ViewModelInstance } from "@rive-app/webgl2";
-import { assetUrl } from "./assets";
-import { readThemeColors } from "./theme-colors";
-import { isUnavailable, trackerState } from "./tracker-state";
+import { property, state } from "lit/decorators.js";
+import { repeat } from "lit/directives/repeat.js";
+import { accountSensors, collectParcels, maxParcels, type ParcelList } from "./parcels";
+import { text } from "./strings";
+import "./tracker-row";
 import type { HassEntity, HomeAssistant, NovaPoshtaCardConfig } from "./types";
 
 export const NOVA_POSHTA_CARD_TAG = "nova-poshta-card";
 export const NOVA_POSHTA_CARD_EDITOR_TAG = "nova-poshta-card-editor";
 
-const RIVE_FILE = "nova-poshta-tracker.riv";
-const ARTBOARD = "ParcelTracker";
-const STATE_MACHINE = "TrackerSM";
-
 /**
- * A parcel's journey, drawn by Rive. The card only feeds the file's view
- * model (ParcelTrackerVM): stage, progress, the two text lines, the arrival
- * pulse and the theme's colours. See src/tracker-state.ts for the mapping.
+ * Every parcel on its way to the connected Nova Poshta accounts, one animated
+ * tracker each (src/tracker-row.ts). The parcels come from the integration's
+ * sensors (src/parcels.ts); the card itself holds no data and no animation.
  */
 export class NovaPoshtaCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
 
   @state() private config?: NovaPoshtaCardConfig;
-  @state() private loadError?: string;
-
-  @query("canvas") private canvas?: HTMLCanvasElement;
-
-  private rive?: Rive;
-  private riveReady = false;
-  private resizeObserver?: ResizeObserver;
 
   // ---- Home Assistant card API ---------------------------------------------
 
@@ -38,172 +26,100 @@ export class NovaPoshtaCard extends LitElement {
     return document.createElement(NOVA_POSHTA_CARD_EDITOR_TAG);
   }
 
-  static getStubConfig(hass?: HomeAssistant): Omit<NovaPoshtaCardConfig, "type"> {
-    // A sensor made from the README's REST snippet carries these attributes.
-    const parcel = Object.values(hass?.states ?? {}).find(
-      (entity) => entity.entity_id.startsWith("sensor.") && "WarehouseRecipient" in entity.attributes,
-    );
-    return parcel ? { entity: parcel.entity_id } : {};
+  /** No entity: the card shows every connected account. */
+  static getStubConfig(): Omit<NovaPoshtaCardConfig, "type"> {
+    return {};
   }
 
   setConfig(config: NovaPoshtaCardConfig): void {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     if (config.entity !== undefined && typeof config.entity !== "string") {
-      throw new Error("'entity' must be an entity id, e.g. sensor.nova_poshta_parcel");
+      throw new Error("'entity' must be an entity id, e.g. sensor.nova_poshta_parcels");
     }
     if (config.name !== undefined && typeof config.name !== "string") {
       throw new Error("'name' must be text");
+    }
+    if (config.max_parcels !== undefined && typeof config.max_parcels !== "number") {
+      throw new Error("'max_parcels' must be a number");
     }
     this.config = { ...config };
   }
 
   getCardSize(): number {
-    return 3;
+    // A tracker row is about three dashboard rows tall.
+    return 1 + 3 * Math.max(1, this.shown(this.parcelList()));
   }
 
   getGridOptions(): Record<string, number> {
-    return { columns: 12, rows: 3, min_columns: 6, min_rows: 3 };
+    // No `rows`: the card is as tall as its parcels.
+    return { columns: 12, min_columns: 6 };
   }
 
-  // ---- Lifecycle -----------------------------------------------------------
+  // ---- Data ----------------------------------------------------------------
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    // HA detaches and reattaches cards when switching views; rebuild if needed.
-    if (this.hasUpdated && !this.rive) this.createRive();
+  private parcelList(hass = this.hass): ParcelList {
+    return collectParcels(hass, this.config?.entity);
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.destroyRive();
+  /** How many tracker rows a list is drawn with. */
+  private shown(list: ParcelList): number {
+    return Math.min(list.parcels.length, maxParcels(this.config ?? {}));
+  }
+
+  /** The sensor states the card is drawn from. */
+  private sources(hass: HomeAssistant | undefined): (HassEntity | undefined)[] {
+    if (!hass) return [];
+    const ids = this.config?.entity ? [this.config.entity] : accountSensors(hass);
+    return ids.map((id) => hass.states[id]);
   }
 
   protected override shouldUpdate(changed: PropertyValues): boolean {
     if (changed.size === 1 && changed.has("hass")) {
       // hass changes on every state change in the house: only ours matter.
       const prev = changed.get("hass") as HomeAssistant | undefined;
-      return !prev || prev.themes !== this.hass?.themes || this.entityOf(prev) !== this.entity;
+      if (!prev || prev.themes !== this.hass?.themes || prev.language !== this.hass?.language) return true;
+      const before = this.sources(prev);
+      const after = this.sources(this.hass);
+      return before.length !== after.length || before.some((entity, index) => entity !== after[index]);
     }
     return true;
   }
 
-  protected override firstUpdated(): void {
-    this.createRive();
-  }
-
-  protected override updated(): void {
-    this.syncToRive();
-  }
+  // ---- Rendering -----------------------------------------------------------
 
   protected override render(): TemplateResult {
     if (!this.config) return html``;
-    const entity = this.entity;
-    const title = this.config.name ?? (entity?.attributes.friendly_name as string | undefined) ?? "Nova Poshta";
-    const number = isUnavailable(entity) ? undefined : entity?.attributes.Number;
     return html`
       <ha-card>
-        <div class="header">
-          <span class="title">${title}</span>
-          ${number ? html`<span class="number">${number}</span>` : nothing}
-        </div>
-        <canvas></canvas>
-        ${this.loadError ? html`<div class="error">${this.loadError}</div>` : nothing}
+        ${this.config.name ? html`<div class="card-title">${this.config.name}</div>` : nothing}
+        ${this.renderBody(this.parcelList())}
       </ha-card>
     `;
   }
 
-  // ---- Home Assistant → Rive -----------------------------------------------
-
-  private entityOf(hass: HomeAssistant | undefined): HassEntity | undefined {
-    const id = this.config?.entity;
-    return id ? hass?.states[id] : undefined;
-  }
-
-  private get entity(): HassEntity | undefined {
-    return this.entityOf(this.hass);
-  }
-
-  /** The view model instance bound to the artboard (`autoBind`), once loaded. */
-  private get viewModel(): ViewModelInstance | undefined {
-    return (this.riveReady && this.rive?.viewModelInstance) || undefined;
-  }
-
-  private syncToRive(): void {
-    const vm = this.viewModel;
-    if (!vm) return;
-    // A missing or unavailable entity shows the preview pose (the card picker).
-    const tracker = trackerState(this.entity);
-    const colors = readThemeColors(this, this.renderRoot.querySelector("ha-card"));
-
-    const numbers = { stage: tracker.stage, progress: tracker.progress };
-    for (const [name, value] of Object.entries(numbers)) {
-      const prop = vm.number(name);
-      if (prop && prop.value !== value) prop.value = value;
+  private renderBody(list: ParcelList): TemplateResult {
+    const themeKey = this.hass?.themes;
+    if (list.source === "none") {
+      // No account connected yet (or the card picker): the preview pose.
+      return html`<nova-poshta-tracker-row .themeKey=${themeKey}></nova-poshta-tracker-row>`;
     }
-    const strings = { statusLabel: tracker.statusLabel, etaLabel: tracker.etaLabel };
-    for (const [name, value] of Object.entries(strings)) {
-      const prop = vm.string(name);
-      if (prop && prop.value !== value) prop.value = value;
+    if (list.source === "unreachable") {
+      return html`<div class="note warning">${text(this.hass, "unreachable")}</div>`;
     }
-    const arrived = vm.boolean("isArrived");
-    if (arrived && arrived.value !== tracker.isArrived) arrived.value = tracker.isArrived;
-    const themed = { textColor: colors.text, secondaryTextColor: colors.secondaryText, trackColor: colors.track };
-    for (const [name, value] of Object.entries(themed)) {
-      const prop = vm.color(name);
-      if (prop && prop.value !== value) prop.value = value;
+    if (!list.parcels.length) {
+      return html`<div class="note">${text(this.hass, "empty")}</div>`;
     }
-  }
-
-  // ---- Rive management -----------------------------------------------------
-
-  /** Twice the screen's density (max 4): the browser scales it down, smoothing edges. */
-  private pixelRatio(): number {
-    return Math.min(4, (window.devicePixelRatio || 1) * 2);
-  }
-
-  private createRive(): void {
-    this.destroyRive();
-    const canvas = this.canvas;
-    if (!canvas || !this.isConnected) return;
-
-    this.loadError = undefined;
-    const src = assetUrl(RIVE_FILE);
-    const rive = new Rive({
-      canvas,
-      src,
-      artboard: ARTBOARD,
-      stateMachine: STATE_MACHINE,
-      autoplay: true,
-      autoBind: true,
-      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-      onLoad: () => {
-        if (this.rive !== rive) return;
-        this.riveReady = true;
-        rive.resizeDrawingSurfaceToCanvas(this.pixelRatio());
-        this.syncToRive();
-      },
-      onLoadError: () => {
-        if (this.rive !== rive) return;
-        this.loadError = `Could not load ${src}`;
-      },
-    });
-    this.rive = rive;
-
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.riveReady) this.rive?.resizeDrawingSurfaceToCanvas(this.pixelRatio());
-    });
-    this.resizeObserver.observe(canvas);
-  }
-
-  /** Frees the Rive instance and, with it, the canvas's WebGL2 resources. */
-  private destroyRive(): void {
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = undefined;
-    this.riveReady = false;
-    if (this.rive) {
-      this.rive.cleanup();
-      this.rive = undefined;
-    }
+    const shown = list.parcels.slice(0, this.shown(list));
+    const more = list.parcels.length - shown.length;
+    return html`
+      ${repeat(
+        shown,
+        // Keyed by number, so a parcel keeps its animation when the list reorders.
+        (parcel) => parcel.Number,
+        (parcel) => html`<nova-poshta-tracker-row .parcel=${parcel} .themeKey=${themeKey}></nova-poshta-tracker-row>`,
+      )}
+      ${more > 0 ? html`<div class="note more">${text(this.hass, "more", more)}</div>` : nothing}
+    `;
   }
 
   static override styles = css`
@@ -212,41 +128,28 @@ export class NovaPoshtaCard extends LitElement {
     }
     ha-card {
       overflow: hidden;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
     }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      padding: 12px 6% 0;
-      font-size: 12px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    .card-title {
+      padding: 16px 6% 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--primary-text-color);
+    }
+    nova-poshta-tracker-row + nova-poshta-tracker-row {
+      border-top: 1px solid var(--divider-color);
+    }
+    .note {
+      padding: 20px 6%;
+      text-align: center;
       color: var(--secondary-text-color);
     }
-    .title,
-    .number {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .note.warning {
+      color: var(--warning-color, #ffa600);
     }
-    .number {
-      flex: none;
-      font-variant-numeric: tabular-nums;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      /* The artboard is 400 × 160. */
-      aspect-ratio: 5 / 2;
-    }
-    .error {
-      padding: 8px 16px;
-      color: var(--error-color, #db4437);
+    .note.more {
+      padding: 10px 6% 14px;
+      font-size: 13px;
+      border-top: 1px solid var(--divider-color);
     }
   `;
 }

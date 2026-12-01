@@ -8,15 +8,21 @@ export interface HassEntity {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity>;
+  /** The entity registry: `platform` is the integration an entity belongs to. */
+  entities?: Record<string, { platform?: string }>;
+  /** The interface language, e.g. "uk" or "en-GB". */
+  language?: string;
   themes?: { darkMode?: boolean } & Record<string, unknown>;
 }
 
 export interface NovaPoshtaCardConfig {
   type: string;
-  /** The REST sensor whose state is the parcel's StatusCode. */
+  /** One account's parcels sensor. Without it, every connected account is shown. */
   entity?: string;
-  /** Title shown above the tracker. Defaults to the entity's friendly name. */
+  /** Title shown above the parcels. */
   name?: string;
+  /** How many parcels are drawn at once (1–8, default 3). */
+  max_parcels?: number;
 }
 
 export interface CustomCardEntry {
