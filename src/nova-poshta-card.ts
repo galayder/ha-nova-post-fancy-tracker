@@ -1,13 +1,17 @@
-import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, css, html, nothing, svg, type PropertyValues, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
-import { accountSensors, collectParcels, maxParcels, type ParcelList } from "./parcels";
+import { collectParcels, lastRefresh, maxParcels, sourceIds, type ParcelList } from "./parcels";
 import { text } from "./strings";
 import "./tracker-row";
 import type { HassEntity, HomeAssistant, NovaPoshtaCardConfig } from "./types";
 
 export const NOVA_POSHTA_CARD_TAG = "nova-poshta-card";
 export const NOVA_POSHTA_CARD_EDITOR_TAG = "nova-poshta-card-editor";
+
+/** Material Design Icons "refresh". */
+const REFRESH_ICON =
+  "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z";
 
 /**
  * Every parcel on its way to the connected Nova Poshta accounts, one animated
@@ -18,6 +22,10 @@ export class NovaPoshtaCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
 
   @state() private config?: NovaPoshtaCardConfig;
+  /** True while a refresh asked for with the button is running. */
+  @state() private refreshing = false;
+  /** When the button last got an answer: a poll that changes nothing leaves no trace in `hass`. */
+  @state() private refreshedAt?: Date;
 
   // ---- Home Assistant card API ---------------------------------------------
 
@@ -68,9 +76,31 @@ export class NovaPoshtaCard extends LitElement {
 
   /** The sensor states the card is drawn from. */
   private sources(hass: HomeAssistant | undefined): (HassEntity | undefined)[] {
-    if (!hass) return [];
-    const ids = this.config?.entity ? [this.config.entity] : accountSensors(hass);
-    return ids.map((id) => hass.states[id]);
+    return sourceIds(hass, this.config?.entity).map((id) => hass!.states[id]);
+  }
+
+  /** Asks Nova Poshta again now, instead of waiting for the next 15-minute poll. */
+  private async refresh(): Promise<void> {
+    const ids = sourceIds(this.hass, this.config?.entity);
+    if (this.refreshing || !ids.length || !this.hass?.callService) return;
+    this.refreshing = true;
+    try {
+      // Resolves once the integration has polled; also works while unavailable.
+      await this.hass.callService("homeassistant", "update_entity", { entity_id: ids });
+      this.refreshedAt = new Date();
+    } catch {
+      // The card shows the outcome: the sensors stay as they were.
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  /** "19:15": when the shown data was last confirmed by Nova Poshta. */
+  private updatedTime(): string | undefined {
+    const polled = lastRefresh(this.hass, this.config?.entity);
+    if (!polled) return undefined;
+    const time = this.refreshedAt && this.refreshedAt > polled ? this.refreshedAt : polled;
+    return time.toLocaleTimeString(this.hass?.language, { hour: "2-digit", minute: "2-digit" });
   }
 
   protected override shouldUpdate(changed: PropertyValues): boolean {
@@ -89,10 +119,11 @@ export class NovaPoshtaCard extends LitElement {
 
   protected override render(): TemplateResult {
     if (!this.config) return html``;
+    const list = this.parcelList();
     return html`
       <ha-card>
         ${this.config.name ? html`<div class="card-title">${this.config.name}</div>` : nothing}
-        ${this.renderBody(this.parcelList())}
+        ${this.renderBody(list)} ${list.source === "none" ? nothing : this.renderFooter()}
       </ha-card>
     `;
   }
@@ -122,6 +153,26 @@ export class NovaPoshtaCard extends LitElement {
     `;
   }
 
+  /** When the parcels were last fetched, and the button that fetches them now. */
+  private renderFooter(): TemplateResult {
+    const time = this.updatedTime();
+    const label = text(this.hass, "refresh");
+    return html`
+      <div class="footer">
+        <span>${time ? text(this.hass, "updated", time) : nothing}</span>
+        <button
+          class=${this.refreshing ? "spinning" : ""}
+          title=${label}
+          aria-label=${label}
+          ?disabled=${this.refreshing}
+          @click=${this.refresh}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${REFRESH_ICON}></path>`}</svg>
+        </button>
+      </div>
+    `;
+  }
+
   static override styles = css`
     :host {
       display: block;
@@ -147,9 +198,59 @@ export class NovaPoshtaCard extends LitElement {
       color: var(--warning-color, #ffa600);
     }
     .note.more {
-      padding: 10px 6% 14px;
+      padding: 10px 6%;
       font-size: 13px;
       border-top: 1px solid var(--divider-color);
+    }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4% 6px 6%;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+      border-top: 1px solid var(--divider-color);
+    }
+    .footer button {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .footer button:hover,
+    .footer button:focus-visible {
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      outline: none;
+    }
+    .footer button:disabled {
+      cursor: default;
+    }
+    .footer svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+    .footer .spinning svg {
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .footer .spinning svg {
+        animation: none;
+        opacity: 0.5;
+      }
     }
   `;
 }

@@ -55,7 +55,7 @@ Each account gets one sensor, e.g. `sensor.<account name>_parcels`.
 - **State**: how many parcels are on their way or waiting for you (delivered ones are not counted).
 - **Attribute `parcels`**: the list the card draws, including parcels delivered within the last day. Each item has `Number`, `StatusCode`, `Status`, `WarehouseRecipient`, `ScheduledDeliveryDate`, `Sender`, `Description` and `Delivered`. Phone numbers, names of recipients and payment data are never exposed.
 
-It is refreshed every 15 minutes. An automation can start from it:
+It is refreshed every 15 minutes. The refresh button at the bottom of the card asks Nova Poshta right away (it calls `homeassistant.update_entity` on the sensor, which you can also do from an automation). An automation can start from it:
 
 ```yaml
 trigger:

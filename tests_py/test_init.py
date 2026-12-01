@@ -125,7 +125,7 @@ async def test_card_module_registered_once(hass, nova_poshta):
     await setup(hass)
     await setup(hass, unique_id="other", title="Second")
     urls = [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if url.startswith(f"{FRONTEND_URL}/{CARD_FILE}")]
-    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.2.0"]
+    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.2.1"]
 
 
 async def test_two_accounts_get_two_sensors(hass, nova_poshta):
@@ -149,3 +149,19 @@ async def test_parcel_without_tracking_details_is_listed(hass, nova_poshta):
     state = hass.states.get(SENSOR)
     assert state.state == "1"
     assert [p["Number"] for p in state.attributes["parcels"]] == ["1"]
+
+
+async def test_update_entity_service_fetches_now(hass, nova_poshta):
+    """What the card's refresh button calls: a poll right away, even while unavailable."""
+    from homeassistant.setup import async_setup_component
+
+    await async_setup_component(hass, "homeassistant", {})
+    await setup(hass)
+    nova_poshta.on("getIncomingDocumentsByPhone", lambda p: {"success": False, "errors": ["Service unavailable"]})
+    await tick(hass)
+    assert hass.states.get(SENSOR).state == "unavailable"
+
+    account_with(nova_poshta, [track("1")])
+    await hass.services.async_call("homeassistant", "update_entity", {"entity_id": [SENSOR]}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(SENSOR).state == "1"

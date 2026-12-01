@@ -4,6 +4,10 @@ export interface HassEntity {
   entity_id: string;
   state: string;
   attributes: Record<string, unknown>;
+  /** ISO time of the last state or attribute change. */
+  last_updated?: string;
+  /** ISO time the integration last wrote the state, changed or not. */
+  last_reported?: string;
 }
 
 export interface HomeAssistant {
@@ -12,6 +16,7 @@ export interface HomeAssistant {
   entities?: Record<string, { platform?: string }>;
   /** The interface language, e.g. "uk" or "en-GB". */
   language?: string;
+  callService?(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
   themes?: { darkMode?: boolean } & Record<string, unknown>;
 }
 

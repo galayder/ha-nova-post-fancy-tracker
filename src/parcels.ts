@@ -64,17 +64,25 @@ function compare(a: Parcel, b: Parcel): number {
 }
 
 /**
+ * Entity ids of the sensors a card reads: `entityId` when given, otherwise
+ * every connected account. Ids Home Assistant has no state for are left out.
+ */
+export function sourceIds(hass: HomeAssistant | undefined, entityId?: string): string[] {
+  if (!hass) return [];
+  return (entityId ? [entityId] : accountSensors(hass)).filter((id) => hass.states[id] !== undefined);
+}
+
+const isReachable = (state: string) => !["unavailable", "unknown"].includes(state);
+
+/**
  * The parcels to show: those of `entityId` when given, otherwise of every
  * connected account, each number once.
  */
 export function collectParcels(hass: HomeAssistant | undefined, entityId?: string): ParcelList {
-  if (!hass) return { source: "none", parcels: [] };
-  const sensors = (entityId ? [entityId] : accountSensors(hass))
-    .map((id) => hass.states[id])
-    .filter((entity) => entity !== undefined);
+  const sensors = sourceIds(hass, entityId).map((id) => hass!.states[id]);
   if (!sensors.length) return { source: "none", parcels: [] };
 
-  const reachable = sensors.filter((entity) => !["unavailable", "unknown"].includes(entity.state));
+  const reachable = sensors.filter((entity) => isReachable(entity.state));
   if (!reachable.length) return { source: "unreachable", parcels: [] };
 
   const byNumber = new Map<string, Parcel>();
@@ -87,6 +95,16 @@ export function collectParcels(hass: HomeAssistant | undefined, entityId?: strin
     }
   }
   return { source: "ok", parcels: [...byNumber.values()].sort(compare) };
+}
+
+/** When Nova Poshta last answered for the card's accounts; undefined when not known. */
+export function lastRefresh(hass: HomeAssistant | undefined, entityId?: string): Date | undefined {
+  const times = sourceIds(hass, entityId)
+    .map((id) => hass!.states[id])
+    .filter((entity) => isReachable(entity.state))
+    .map((entity) => Date.parse(entity.last_reported ?? entity.last_updated ?? ""))
+    .filter((time) => !Number.isNaN(time));
+  return times.length ? new Date(Math.max(...times)) : undefined;
 }
 
 /** "Sender · contents", whichever of them is known. */

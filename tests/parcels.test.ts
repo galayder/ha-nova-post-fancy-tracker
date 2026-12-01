@@ -151,3 +151,44 @@ describe("text", () => {
     expect(text({ states: {}, language: "uk" }, "more", 2)).toBe("ще 2");
   });
 });
+
+import { lastRefresh, sourceIds } from "../src/parcels";
+
+describe("sourceIds", () => {
+  it("is the configured account, or every connected one", () => {
+    const hass = hassWith({ "sensor.b": [], "sensor.a": [] }, ["sensor.other"]);
+    expect(sourceIds(hass)).toEqual(["sensor.a", "sensor.b"]);
+    expect(sourceIds(hass, "sensor.b")).toEqual(["sensor.b"]);
+    expect(sourceIds(hass, "sensor.missing")).toEqual([]);
+    expect(sourceIds(undefined)).toEqual([]);
+  });
+});
+
+describe("lastRefresh", () => {
+  it("is the newest report among the reachable accounts", () => {
+    const hass = hassWith({ "sensor.a": [], "sensor.b": [], "sensor.c": undefined });
+    hass.states["sensor.a"].last_updated = "2026-12-01T10:00:00+00:00";
+    hass.states["sensor.a"].last_reported = "2026-12-01T10:30:00+00:00";
+    hass.states["sensor.b"].last_updated = "2026-12-01T10:15:00+00:00";
+    hass.states["sensor.c"].last_updated = "2026-12-01T11:00:00+00:00";
+    expect(lastRefresh(hass)?.toISOString()).toBe("2026-12-01T10:30:00.000Z");
+    expect(lastRefresh(hass, "sensor.b")?.toISOString()).toBe("2026-12-01T10:15:00.000Z");
+  });
+
+  it("is unknown without a usable time", () => {
+    expect(lastRefresh(hassWith({ "sensor.a": [] }))).toBeUndefined();
+    const hass = hassWith({ "sensor.a": [] });
+    hass.states["sensor.a"].last_updated = "nonsense";
+    expect(lastRefresh(hass)).toBeUndefined();
+    expect(lastRefresh(hassWith({ "sensor.a": undefined }))).toBeUndefined();
+  });
+});
+
+describe("refresh text", () => {
+  it("is localised", () => {
+    expect(text({ states: {}, language: "uk" }, "refresh")).toBe("Оновити");
+    expect(text(undefined, "refresh")).toBe("Refresh");
+    expect(text({ states: {}, language: "uk" }, "updated", "19:15")).toBe("Оновлено о 19:15");
+    expect(text({ states: {}, language: "en" }, "updated", "19:15")).toBe("Updated 19:15");
+  });
+});
