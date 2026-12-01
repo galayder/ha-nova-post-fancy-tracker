@@ -39,14 +39,15 @@ class NovaPoshtaConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             account = await client.async_get_account()
             now = dt_util.now()
-            rows = await client.async_track(await client.async_get_numbers(now, account.phone))
+            numbers = await client.async_get_numbers(now, account.phone)
+            rows = await client.async_track(numbers)
         except InvalidApiKey:
             return "invalid_key"
         except CannotConnect:
             return "cannot_connect"
         self._api_key = api_key
         self._account = account
-        self._parcels = active_parcels(rows, now, {})
+        self._parcels = active_parcels(rows, now, {}, numbers)
         return None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

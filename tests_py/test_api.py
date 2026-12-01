@@ -36,12 +36,11 @@ async def test_account(client, nova_poshta):
     assert nova_poshta.calls("getCounterpartyContactPersons")[0]["methodProperties"]["Ref"] == "r" * 36
 
 
-async def test_account_without_counterparty_gets_a_stable_id(client, nova_poshta):
+async def test_account_that_cannot_be_identified_is_an_error(client, nova_poshta):
+    """No id derived from the key: a new key must still resolve to the same account."""
     nova_poshta.on("getCounterparties", lambda p: ok([]))
-    account = await client.async_get_account()
-    assert len(account.ref) == 32 and account.name == "" and account.phone == ""
-    assert KEY not in account.ref
-    assert (await client.async_get_account()).ref == account.ref
+    with pytest.raises(CannotConnect):
+        await client.async_get_account()
 
 
 async def test_numbers_from_incoming_list(client, nova_poshta):
@@ -178,3 +177,45 @@ async def test_rate_limit_gives_up_after_three_tries(client, nova_poshta, monkey
     with pytest.raises(CannotConnect):
         await client.async_track(["1"])
     assert len(nova_poshta.calls("getStatusDocuments")) == 3
+
+
+@pytest.fixture(autouse=True)
+def waits(monkeypatch):
+    recorded = []
+
+    async def fake_sleep(seconds):
+        recorded.append(seconds)
+
+    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    return recorded
+
+
+def own_page(page: int, size: int = 100):
+    return [
+        {"IntDocNumber": f"{page}-{n}", "RecipientsPhone": PHONE if n == 0 else "380670000000", "DeletionMark": "0"}
+        for n in range(size)
+    ]
+
+
+async def test_own_waybill_pages_are_paced(client, nova_poshta, waits):
+    nova_poshta.on("getDocumentList", lambda p: {**ok(own_page(int(p["Page"]))), "info": {"totalCount": 300}})
+    assert await client.async_get_numbers(NOW, PHONE) == ["1-0", "2-0", "3-0"]
+    assert len(nova_poshta.calls("getDocumentList")) == 3
+    assert waits == [1.1, 1.1]
+
+
+async def test_a_huge_own_waybill_list_is_cut_short_not_fatal(client, nova_poshta, waits, caplog):
+    nova_poshta.on("getIncomingDocumentsByPhone", lambda p: ok_result([{"Number": "in"}] if p["Page"] == "1" else []))
+    nova_poshta.on("getDocumentList", lambda p: ok(own_page(int(p["Page"]))))
+    found = await client.async_get_numbers(NOW, PHONE)
+    assert found == ["in", "1-0", "2-0", "3-0", "4-0", "5-0"]
+    assert len(nova_poshta.calls("getDocumentList")) == 5
+    assert "own waybills" in caplog.text
+    await client.async_get_numbers(NOW, PHONE)
+    assert caplog.text.count("own waybills") == 1
+
+
+async def test_incoming_list_beyond_the_page_cap_is_an_error(client, nova_poshta, waits):
+    nova_poshta.on("getIncomingDocumentsByPhone", lambda p: ok_result([{"Number": f"{p['Page']}-{n}"} for n in range(100)]))
+    with pytest.raises(CannotConnect):
+        await client.async_get_numbers(NOW, PHONE)

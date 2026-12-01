@@ -140,3 +140,12 @@ async def test_unload(hass, nova_poshta):
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.NOT_LOADED
     assert hass.states.get(SENSOR).state == "unavailable"
+
+
+async def test_parcel_without_tracking_details_is_listed(hass, nova_poshta):
+    """The account lists a parcel but tracking returns nothing for it."""
+    nova_poshta.on("getIncomingDocumentsByPhone", lambda p: ok_result([{"Number": "1"}] if p["Page"] == "1" else []))
+    await setup(hass)
+    state = hass.states.get(SENSOR)
+    assert state.state == "1"
+    assert [p["Number"] for p in state.attributes["parcels"]] == ["1"]

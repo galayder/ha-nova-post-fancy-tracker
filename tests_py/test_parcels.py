@@ -143,3 +143,19 @@ def test_same_number_listed_once():
 def test_waiting_count():
     parcels = active_parcels([row("1"), row("2", "7"), row("3", "9")], NOW, {})
     assert len(parcels) == 3 and waiting_count(parcels) == 2
+
+
+def test_listed_number_without_a_tracking_row_is_still_shown():
+    """The account lists it, tracking says nothing (or renames its fields): show it as an issue."""
+    rows = [row("1"), {"DocumentNumber": "2", "StatusCode": "5"}]
+    parcels = active_parcels(rows, NOW, {}, numbers=["1", "2", "3"])
+    assert numbers(parcels) == ["1", "2", "3"]
+    assert parcels[1] == {
+        "Number": "2", "StatusCode": "", "Status": "", "WarehouseRecipient": "", "ScheduledDeliveryDate": "",
+        "Sender": "", "Description": "", "Delivered": False,
+    }
+
+
+def test_listed_number_that_tracking_calls_gone_or_expired_stays_hidden():
+    old = row("2", "9", RecipientDateTime=(NOW - timedelta(hours=25)).strftime("%d-%m-%Y %H:%M:%S"))
+    assert active_parcels([row("1", "3"), old], NOW, {}, numbers=["1", "2"]) == []

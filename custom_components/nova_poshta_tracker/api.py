@@ -11,9 +11,9 @@ Three things are asked of it:
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from hashlib import sha256
 import re
 from typing import Any
 
@@ -21,8 +21,15 @@ import aiohttp
 
 from .const import API_URL, LOOKBACK_DAYS
 
+_LOGGER = logging.getLogger(__name__)
+
 TIMEOUT = aiohttp.ClientTimeout(total=20)
 MAX_PAGES = 20
+# The account's own waybills are only searched for ones addressed to itself.
+# That list can be huge (a shop's key) and is rate-limited, so only its first
+# pages are read, a little over a second apart.
+OWN_WAYBILL_PAGES = 5
+OWN_WAYBILL_PAUSE = 1.1
 TRACK_BATCH = 100
 # Some methods (getDocumentList) allow about one request a second and answer
 # "To many requests" [sic] with "Try again after N seconds" when asked faster.
@@ -69,14 +76,16 @@ class NovaPoshtaClient:
     def __init__(self, session: aiohttp.ClientSession, api_key: str) -> None:
         self._session = session
         self._api_key = api_key
+        self._cut_short_logged = False
 
     async def async_get_account(self) -> Account:
         """Identify the account the key belongs to."""
         senders = await self._call("Counterparty", "getCounterparties", {"CounterpartyProperty": "Sender", "Page": "1"})
         sender = next((row for row in senders if row.get("Ref")), None)
         if sender is None:
-            # No counterparty to name the account by: derive an id from the key.
-            return Account(ref=sha256(self._api_key.encode()).hexdigest()[:32], name="", phone="")
+            # Without an id from Nova Poshta the account cannot be told apart from
+            # another one (or recognised again when its key is replaced).
+            raise CannotConnect("getCounterparties: the account could not be identified")
         contacts = await self._call(
             "Counterparty", "getCounterpartyContactPersons", {"Ref": sender["Ref"], "Page": "1"}
         )
@@ -97,7 +106,9 @@ class NovaPoshtaClient:
         for row in await self._pages("getIncomingDocumentsByPhone", dates, "Number"):
             numbers[str(row["Number"])] = None
         if phone:
-            for row in await self._pages("getDocumentList", dates, "IntDocNumber"):
+            for row in await self._pages(
+                "getDocumentList", dates, "IntDocNumber", max_pages=OWN_WAYBILL_PAGES, pause=OWN_WAYBILL_PAUSE
+            ):
                 if phone_tail(row.get("RecipientsPhone")) == phone:
                     numbers[str(row["IntDocNumber"])] = None
         return list(numbers)
@@ -110,10 +121,19 @@ class NovaPoshtaClient:
             rows += await self._call("TrackingDocument", "getStatusDocuments", {"Documents": documents})
         return rows
 
-    async def _pages(self, method: str, dates: dict[str, str], number_field: str) -> list[dict]:
-        """Every row of a paged InternetDocument list that has a number and isn't deleted."""
+    async def _pages(
+        self, method: str, dates: dict[str, str], number_field: str, max_pages: int | None = None, pause: float = 0
+    ) -> list[dict]:
+        """Every row of a paged InternetDocument list that has a number and isn't deleted.
+
+        With `max_pages` the list is cut short after that many pages (logged
+        once); without it, a list longer than MAX_PAGES is an error. `pause`
+        seconds are waited between pages.
+        """
         found: dict[str, dict] = {}
-        for page in range(1, MAX_PAGES + 1):
+        for page in range(1, (max_pages or MAX_PAGES) + 1):
+            if page > 1 and pause:
+                await asyncio.sleep(pause)
             rows, total = await self._request("InternetDocument", method, {**dates, "Page": str(page)})
             fresh = {
                 str(row[number_field]): row
@@ -126,7 +146,15 @@ class NovaPoshtaClient:
             if not fresh or (total is not None and len(found) >= total):
                 break
         else:
-            raise CannotConnect(f"{method}: more than {MAX_PAGES} pages")
+            if max_pages is None:
+                raise CannotConnect(f"{method}: more than {MAX_PAGES} pages")
+            if not self._cut_short_logged:
+                self._cut_short_logged = True
+                _LOGGER.warning(
+                    "This account created more own waybills than are searched for parcels addressed "
+                    "to itself (%s pages); older ones are skipped",
+                    max_pages,
+                )
         return [row for row in found.values() if not _deleted(row)]
 
     async def _call(self, model: str, method: str, properties: dict[str, Any]) -> list[dict]:

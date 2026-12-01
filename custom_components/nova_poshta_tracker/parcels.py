@@ -98,15 +98,26 @@ def _sort_key(parcel: dict) -> tuple:
     )
 
 
-def active_parcels(rows: list[dict], now: datetime, first_seen_delivered: dict[str, datetime]) -> list[dict]:
+def active_parcels(
+    rows: list[dict],
+    now: datetime,
+    first_seen_delivered: dict[str, datetime],
+    numbers: list[str] | None = None,
+) -> list[dict]:
     """The parcels to show, sorted: ready for pickup, then by expected date, delivered last.
 
     A delivered parcel stays for DELIVERED_KEEP after its delivery time. When
     the API gives no usable time, the moment it was first seen delivered is
     used; `first_seen_delivered` (number → time) carries that between calls.
+
+    `numbers` are the parcels the account lists. One of them that tracking
+    returned no row for is still shown, with empty details (the card draws it
+    as an issue), instead of silently vanishing.
     """
     parcels: dict[str, dict] = {}
+    tracked: set[str] = set()
     for row in rows:
+        tracked.add(_text(row.get("Number")))
         parcel = to_parcel(row)
         if parcel is None or parcel["Number"] in parcels:
             continue
@@ -116,11 +127,13 @@ def active_parcels(rows: list[dict], now: datetime, first_seen_delivered: dict[s
             if now - delivered_at >= DELIVERED_KEEP:
                 continue
         parcels[number] = parcel
-    for number in [n for n in first_seen_delivered if n not in parcels]:
-        # Keep the entry while the parcel is still returned by the API (so an
-        # expired one does not restart its 24 hours); forget it once it is gone.
-        if not any(_text(row.get("Number")) == number for row in rows):
-            del first_seen_delivered[number]
+    for number in numbers or []:
+        if number and number not in tracked:
+            parcels[number] = {**{key: "" for key in FIELDS}, "Number": number, "Delivered": False}
+    # Forget first-seen times of parcels the API no longer returns. One that is
+    # still returned but expired keeps its time, so its 24 hours do not restart.
+    for number in [n for n in first_seen_delivered if n not in tracked]:
+        del first_seen_delivered[number]
     return sorted(parcels.values(), key=_sort_key)
 
 

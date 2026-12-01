@@ -55,4 +55,4 @@ class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
             # Field names only (never values), to check the mapping in parcels.py.
             self._fields_logged = True
             _LOGGER.debug("Tracking row fields: %s", sorted({field for row in rows for field in row}))
-        return active_parcels(rows, now, self._first_seen_delivered)
+        return active_parcels(rows, now, self._first_seen_delivered, numbers)

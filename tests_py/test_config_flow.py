@@ -135,3 +135,12 @@ def test_translations_have_same_keys():
                 "config.error.cannot_connect", "config.abort.already_configured", "config.abort.reauth_successful",
                 "config.abort.wrong_account", "entity.sensor.parcels.name"):
         assert key in flatten(en)
+
+
+async def test_reauth_when_the_account_cannot_be_identified(hass, nova_poshta):
+    """An empty answer about the account is a failure to connect, not 'a different account'."""
+    entry = MockConfigEntry(domain=DOMAIN, data={"api_key": "old"}, unique_id=REF)
+    entry.add_to_hass(hass)
+    nova_poshta.on("getCounterparties", lambda p: ok([]))
+    result = await submit(hass, await entry.start_reauth_flow(hass), {"api_key": KEY})
+    assert result["step_id"] == "reauth_confirm" and result["errors"] == {"base": "cannot_connect"}
