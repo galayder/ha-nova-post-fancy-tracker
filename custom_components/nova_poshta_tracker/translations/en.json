@@ -1,1 +1,40 @@
-{"entity":{"sensor":{"parcels":{"name":"Parcels"}}}}
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your Nova Poshta account",
+        "description": "1. [Open your key page]({key_url}) and sign in.\n2. Create a key, copy it and paste it here.\n\nThe key is stored only in Home Assistant. It gives access to your Nova Poshta account, so treat it like a password.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "confirm": {
+        "title": "Is this your account?",
+        "description": "Parcels on their way to you: {count}\n\n{parcels}\n\nNew parcels will show up on their own."
+      },
+      "reauth_confirm": {
+        "title": "Nova Poshta key no longer works",
+        "description": "[Open your key page]({key_url}), create a new key and paste it here.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "Nova Poshta did not accept this key.",
+      "cannot_connect": "Could not reach Nova Poshta. Try again."
+    },
+    "abort": {
+      "already_configured": "This account is already connected.",
+      "reauth_successful": "The key was updated.",
+      "wrong_account": "This key belongs to a different account."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "parcels": {
+        "name": "Parcels"
+      }
+    }
+  }
+}
