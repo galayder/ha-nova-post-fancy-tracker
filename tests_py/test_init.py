@@ -125,7 +125,7 @@ async def test_card_module_registered_once(hass, nova_poshta):
     await setup(hass)
     await setup(hass, unique_id="other", title="Second")
     urls = [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if url.startswith(f"{FRONTEND_URL}/{CARD_FILE}")]
-    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.3.0"]
+    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.4.0"]
 
 
 async def test_two_accounts_get_two_sensors(hass, nova_poshta):
@@ -181,3 +181,51 @@ async def test_generic_account_title_is_replaced_by_the_persons_name(hass, nova_
 async def test_a_title_the_user_chose_is_kept(hass, nova_poshta):
     entry = await setup(hass, title="Mine")
     assert entry.title == "Mine"
+
+
+# ---- Outgoing parcels --------------------------------------------------------
+
+
+def sends(nova_poshta, rows):
+    """The fake account sent these parcels (own waybills to someone else)."""
+    own = [
+        {"IntDocNumber": r["Number"], "RecipientsPhone": "380670000000", "DeletionMark": "0", "RecipientContactPerson": "Коваль Олена"}
+        for r in rows
+    ]
+    nova_poshta.on("getDocumentList", lambda p: ok(own if p["Page"] == "1" else []))
+
+
+async def test_sensor_lists_outgoing_separately(hass, nova_poshta):
+    incoming, sent = [track("1")], [track("5"), track("4", "7")]
+    account_with(nova_poshta, incoming)
+    sends(nova_poshta, sent)
+    by_number = {r["Number"]: r for r in incoming + sent}
+    nova_poshta.on("getStatusDocuments", lambda p: ok([by_number[d["DocumentNumber"]] for d in p["Documents"]]))
+    await setup(hass)
+    state = hass.states.get(SENSOR)
+    assert state.state == "1"  # only parcels on their way to the account are counted
+    assert [p["Number"] for p in state.attributes["parcels"]] == ["1"]
+    assert [(p["Number"], p["Recipient"]) for p in state.attributes["outgoing"]] == [("4", "Коваль Олена"), ("5", "Коваль Олена")]
+    assert "Recipient" not in state.attributes["parcels"][0]
+    # One tracking request covers both directions.
+    assert len(nova_poshta.calls("getStatusDocuments")) == 1
+
+
+async def test_empty_account_has_an_empty_outgoing_list(hass, nova_poshta):
+    await setup(hass)
+    assert hass.states.get(SENSOR).attributes["outgoing"] == []
+
+
+async def test_outgoing_attribute_is_not_recorded(hass, nova_poshta):
+    await setup(hass)
+    entity = hass.data["sensor"].get_entity(SENSOR)
+    assert "outgoing" in entity._unrecorded_attributes
+
+
+async def test_outgoing_has_no_phones(hass, nova_poshta):
+    sent = [track("5", PhoneRecipient="380670000000", PhoneSender="380501234567")]
+    sends(nova_poshta, sent)
+    nova_poshta.on("getStatusDocuments", lambda p: ok(sent))
+    await setup(hass)
+    state = hass.states.get(SENSOR)
+    assert "670000000" not in str(state.attributes) and "501234567" not in str(state.attributes)

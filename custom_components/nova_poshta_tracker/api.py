@@ -4,7 +4,8 @@ Three things are asked of it:
 
 * who the key belongs to (a stable account id, a name, and the account's own
   phone, which is only used to recognise waybills addressed to the account);
-* which parcels are on their way to the account: tracking numbers only;
+* which parcels are on their way to the account and which it sent: tracking
+  numbers, each with the other party's name when a list knows it;
 * the tracking details of those numbers.
 """
 
@@ -13,7 +14,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Iterable
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import re
 from typing import Any
@@ -26,9 +27,9 @@ _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = aiohttp.ClientTimeout(total=20)
 MAX_PAGES = 20
-# The account's own waybills are only searched for ones addressed to itself.
-# That list can be huge (a shop's key) and is rate-limited, so only its first
-# pages are read, a little over a second apart.
+# The account's own waybills: the ones addressed to itself are incoming, the
+# rest are what it sent. That list can be huge (a shop's key) and is
+# rate-limited, so only its first pages are read, a little over a second apart.
 OWN_WAYBILL_PAGES = 5
 OWN_WAYBILL_PAUSE = 1.1
 TRACK_BATCH = 100
@@ -69,9 +70,24 @@ class Account:
     phone: str
 
 
+@dataclass(frozen=True)
+class Numbers:
+    """The account's parcels by tracking number, each with the other party's name ("" when not known)."""
+
+    # On their way to the account → the sender's name.
+    incoming: dict[str, str] = field(default_factory=dict)
+    # Sent by the account → the recipient's name. Never a number that is also incoming.
+    outgoing: dict[str, str] = field(default_factory=dict)
+
+
 def phone_tail(value: Any) -> str:
     """The last digits of a phone number, for comparing differently written ones."""
     return re.sub(r"\D", "", str(value or ""))[-PHONE_DIGITS:]
+
+
+def _name(row: dict, *fields: str) -> str:
+    """The first of `fields` that holds a name."""
+    return next((name for field_ in fields if (name := str(row.get(field_) or "").strip())), "")
 
 
 def _deleted(row: dict) -> bool:
@@ -107,28 +123,43 @@ class NovaPoshtaClient:
             name = person or name
         return Account(ref=str(sender["Ref"]), name=name, phone=phone)
 
-    async def async_get_numbers(self, now: datetime, phone: str) -> dict[str, str]:
-        """Tracking numbers of the parcels on their way to the account.
+    async def async_get_numbers(self, now: datetime, phone: str) -> Numbers:
+        """Tracking numbers of the account's parcels: those coming to it and those it sent.
 
-        Two lists are read: parcels others sent to the account's phone, and
-        waybills the account created itself that are addressed to `phone`.
-        Each number maps to the sender's name when the list knows it ("" when
-        not): tracking only names an individual once the parcel is handed over.
+        Three lists are read: parcels others sent to the account's phone,
+        parcels sent from its phone, and the waybills the account created
+        itself. One of those addressed to `phone` is incoming, any other is
+        outgoing; without `phone` they cannot be told apart and are not read.
+
+        Each number maps to the other party's name when a list knows it (""
+        when not): tracking only names an individual once the parcel is handed
+        over. The by-phone lists do not name anyone.
+
+        (getOutgoingDocumentsByPhone is not in Nova Poshta's public reference;
+        it answered a real key on 2026-12-02 in the shape of its incoming twin.)
         """
         dates = {
             "DateTimeFrom": (now - timedelta(days=LOOKBACK_DAYS)).strftime("%d.%m.%Y"),
             "DateTimeTo": (now + timedelta(days=1)).strftime("%d.%m.%Y"),
         }
-        numbers: dict[str, str] = {}
+        incoming: dict[str, str] = {}
+        outgoing: dict[str, str] = {}
         for row in await self._pages("getIncomingDocumentsByPhone", dates, "Number"):
-            numbers[str(row["Number"])] = ""
+            incoming[str(row["Number"])] = ""
+        for row in await self._pages("getOutgoingDocumentsByPhone", dates, "Number"):
+            outgoing[str(row["Number"])] = ""
         if phone:
             for row in await self._pages(
                 "getDocumentList", dates, "IntDocNumber", max_pages=OWN_WAYBILL_PAGES, pause=OWN_WAYBILL_PAUSE
             ):
+                number = str(row["IntDocNumber"])
                 if phone_tail(row.get("RecipientsPhone")) == phone:
-                    numbers.setdefault(str(row["IntDocNumber"]), str(row.get("SenderContactPerson") or "").strip())
-        return numbers
+                    incoming.setdefault(number, _name(row, "SenderContactPerson"))
+                else:
+                    # The waybill knows who it is for; the by-phone list does not.
+                    outgoing[number] = _name(row, "RecipientContactPerson", "RecipientDescription") or outgoing.get(number, "")
+        # A parcel the account sent to itself is shown once, as incoming.
+        return Numbers(incoming, {number: name for number, name in outgoing.items() if number not in incoming})
 
     async def async_track(self, numbers: Iterable[str]) -> list[dict]:
         """Tracking details (TrackingDocument rows) for the given numbers."""
@@ -169,8 +200,8 @@ class NovaPoshtaClient:
             if not self._cut_short_logged:
                 self._cut_short_logged = True
                 _LOGGER.warning(
-                    "This account created more own waybills than are searched for parcels addressed "
-                    "to itself (%s pages); older ones are skipped",
+                    "This account created more own waybills than are read (%s pages); "
+                    "older ones are skipped",
                     max_pages,
                 )
         return [row for row in found.values() if not _deleted(row)]

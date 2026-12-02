@@ -1,7 +1,8 @@
-"""Polls one Nova Poshta account for the parcels on their way to it."""
+"""Polls one Nova Poshta account for the parcels on their way to it and those it sent."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import datetime
 import logging
 
@@ -20,8 +21,18 @@ _LOGGER = logging.getLogger(__name__)
 type NovaPoshtaConfigEntry = ConfigEntry[NovaPoshtaCoordinator]
 
 
-class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
-    """Keeps the list of parcel records (see parcels.py) of one account."""
+@dataclass(frozen=True)
+class ParcelData:
+    """The parcel records (see parcels.py) of one account."""
+
+    # On their way to the account.
+    incoming: list[dict] = field(default_factory=list)
+    # Sent by the account; each names its recipient.
+    outgoing: list[dict] = field(default_factory=list)
+
+
+class NovaPoshtaCoordinator(DataUpdateCoordinator[ParcelData]):
+    """Keeps the parcel records of one account."""
 
     config_entry: NovaPoshtaConfigEntry
 
@@ -36,11 +47,13 @@ class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
         self._client = client
         # The account's own phone, looked up once and kept in memory only.
         self._phone: str | None = None
-        # Number → when a delivered parcel without a delivery time was first seen.
+        # Number → when a delivered parcel without a delivery time was first seen,
+        # for incoming and for outgoing parcels.
         self._first_seen_delivered: dict[str, datetime] = {}
+        self._first_seen_delivered_outgoing: dict[str, datetime] = {}
         self._fields_logged = False
 
-    async def _async_update_data(self) -> list[dict]:
+    async def _async_update_data(self) -> ParcelData:
         try:
             if self._phone is None:
                 account = await self._client.async_get_account()
@@ -51,7 +64,7 @@ class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
                     self.hass.config_entries.async_update_entry(entry, title=account.name)
             now = dt_util.now()
             numbers = await self._client.async_get_numbers(now, self._phone)
-            rows = await self._client.async_track(numbers)
+            rows = await self._client.async_track([*numbers.incoming, *numbers.outgoing])
         except InvalidApiKey as err:
             raise ConfigEntryAuthFailed("Nova Poshta rejected the API key") from err
         except CannotConnect as err:
@@ -60,4 +73,10 @@ class NovaPoshtaCoordinator(DataUpdateCoordinator[list[dict]]):
             # Field names only (never values), to check the mapping in parcels.py.
             self._fields_logged = True
             _LOGGER.debug("Tracking row fields: %s", sorted({field for row in rows for field in row}))
-        return active_parcels(rows, now, self._first_seen_delivered, numbers)
+        # One tracking request covered both directions; each row belongs to one.
+        sent = [row for row in rows if str(row.get("Number") or "") in numbers.outgoing]
+        coming = [row for row in rows if str(row.get("Number") or "") not in numbers.outgoing]
+        return ParcelData(
+            incoming=active_parcels(coming, now, self._first_seen_delivered, numbers.incoming),
+            outgoing=active_parcels(sent, now, self._first_seen_delivered_outgoing, numbers.outgoing, outgoing=True),
+        )

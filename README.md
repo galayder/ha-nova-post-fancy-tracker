@@ -40,13 +40,13 @@ Edit a dashboard, **Add card**, pick "Nova Poshta Tracker". Or in YAML:
 type: custom:nova-poshta-card
 ```
 
-That is all: the card lists every parcel of every connected account, the one waiting for pickup first. Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
+That is all: the card lists the parcels of every connected account in two tabs, **Incoming** (on their way to you, the one waiting for pickup first) and **Outgoing** (the ones you sent). Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
 
 | Option | Required | Description |
 |---|---|---|
 | `entity` | no | One account's parcels sensor. Without it the card shows all connected accounts. |
 | `name` | no | A title above the parcels. |
-| `max_parcels` | no | How many parcels are drawn at once, 1–8 (default 3). The rest are summed up as "+N more". |
+| `max_parcels` | no | How many parcels a tab draws at once, 1–8 (default 3). The rest are summed up as "+N more". |
 
 ## The sensor
 
@@ -54,6 +54,7 @@ Each account gets one sensor, e.g. `sensor.<account name>_parcels`.
 
 - **State**: how many parcels are on their way or waiting for you (delivered ones are not counted).
 - **Attribute `parcels`**: the list the card draws, including parcels delivered within the last day. Each item has `Number`, `StatusCode`, `Status`, `WarehouseRecipient`, `ScheduledDeliveryDate`, `Sender`, `Description` and `Delivered`. Phone numbers, names of recipients and payment data are never exposed.
+- **Attribute `outgoing`**: the parcels the account sent, in the same shape plus `Recipient` (the name of the person or company it goes to; never a phone). They are not counted in the state.
 
 It is refreshed every 15 minutes. The refresh button at the bottom of the card asks Nova Poshta right away (it calls `homeassistant.update_entity` on the sensor, which you can also do from an automation). An automation can start from it:
 
@@ -64,7 +65,7 @@ trigger:
     above: 0
 ```
 
-Which parcels are found: those sent to your account's phone number, and waybills you created yourself that are addressed to you.
+Which parcels are found. Incoming: those sent to your account's phone number, and waybills you created yourself that are addressed to you. Outgoing: those sent from your account's phone number, and the other waybills you created yourself (the most recent 500 of them: that list is rate-limited).
 
 ## How statuses are shown
 
@@ -76,7 +77,7 @@ Which parcels are found: those sent to your account's phone number, and waybills
 | 9, 10, 11 | Delivered | 100% |
 | anything else | Issue: a warning badge replaces the van | 0% |
 
-The header is the sender and what is inside (a private sender is shown by name, not as "Приватна особа"). The first line is Nova Poshta's status text, as it sends it (Ukrainian). The second line is the expected date and the branch or postomat; once the parcel has arrived, the place comes first.
+The header is the sender and what is inside (a private sender is shown by name, not as "Приватна особа"); on the Outgoing tab it is the recipient. The first line is Nova Poshta's status text, as it sends it (Ukrainian). The second line is the expected date and the branch or postomat; once the parcel has arrived, the place comes first.
 
 ## Development
 
@@ -86,7 +87,8 @@ Needs Node 24 (`nvm use`), Python 3.13 or newer and, for the animation, the [Riv
 npm install
 npm test            # the card: parcel collection, status mapping
 npm run build       # typecheck, then build the card into custom_components/nova_poshta_tracker/frontend/
-npm run rive:build  # rebuild the .riv after editing the scene
+npm run rive:preview  # the whole card in the Rive previewer, with sample parcels; rebuilds as you edit the scene
+npm run rive:build  # publish the .riv once the scene looks right in the previewer
 
 python3 -m venv .venv && . .venv/bin/activate && scripts/test-deps.sh
 pytest              # the integration: API client, parcels, sensor, setup dialog
@@ -111,29 +113,61 @@ A release is a `vX.Y.Z` tag matching the version; the release workflow publishes
 | `custom_components/nova_poshta_tracker/config_flow.py` | The setup dialog. |
 | `custom_components/nova_poshta_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
 | `custom_components/nova_poshta_tracker/frontend/` | The built card (generated). |
-| `src/nova-poshta-card.ts` | The card: the list of parcels. |
-| `src/tracker-row.ts` | One parcel: the Rive locker door. |
+| `src/nova-poshta-card.ts` | The card: title, canvas, "+N more", footer. |
+| `src/card-scene.ts` | The Rive scene on the canvas: feeds its view model, reports the selected tab. |
+| `src/card-layout.ts` | The scene's heights, for sizing the canvas. |
+| `src/doors.ts` | The doors a tab shows: its parcels, or one door with a message. |
 | `src/parcels.ts` | Reads the parcels from the integration's sensors. |
-| `src/tracker-state.ts` | A parcel → view model values. |
+| `src/tracker-state.ts` | A parcel → the view model values of its door. |
 | `src/nova-poshta-card-editor.ts` | The visual editor. |
-| `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene: artboard `ParcelTracker`, state machine `TrackerSM`, view model `ParcelTrackerVM`. Declarative RML, no scripts. |
+| `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene. Artboard `ParcelCard` (state machine `CardSM`, view model `ParcelCardVM`): the tabs and the lists of doors. Artboard `ParcelTracker` (`TrackerSM`, `ParcelTrackerVM`): one door. Sample parcels for the previewer. Declarative RML, no scripts. |
 | `rives/compiled/nova-poshta-tracker.riv` | The built animation the bundle ships. |
 
-### The view model
+### The view models
 
-The card drives the animation only through `ParcelTrackerVM`:
+The card drives the scene only through `ParcelCardVM`:
 
 | Property | Type | Meaning |
 |---|---|---|
-| `title` | String | The header line: sender · contents, upper-cased by the card |
-| `number` | String | The tracking number, top right |
-| `stage` | Number | 0 created, 1 in transit, 2 arrived, 3 delivered, 4 issue, 5 idle (the "no parcels" door) |
-| `progress` | Number | 0–100: where the van is and how much of the track is red |
+| `incoming`, `outgoing` | List | One `ParcelTrackerVM` item per door of the tab |
+| `tab` | Number | 0 incoming, 1 outgoing. A click on a tab writes it inside the scene; the card reads it to size the canvas |
+| `incomingLabel`, `outgoingLabel` | String | The tab texts, with the number of parcels |
+| `cornerRadius` | Number | The tab bar's corner radius |
+
+Each door is a `ParcelTrackerVM`:
+
+| Property | Type | Meaning |
+|---|---|---|
+| `title` | String | The header line: sender (or recipient) · contents, upper-cased by the card |
+| `number` | String | The tracking number, top right, grouped by the card: `20 4500 0000 0001` |
+| `stage` | Number | Which view the door shows. 0 created and 4 issue: the parcel with a line of advice, no track. 1 in transit, 2 arrived, 3 delivered, 5 idle (the "no parcels" door): the track |
+| `progress` | Number | 0–100 along the track: where the truck is, how much of the line is red, which of the three stops are lit |
+| `place` | Number | What stands at the end of the track, in place of a fourth stop: 0 a branch, 1 a parcel locker, 2 a house (delivery to an address, and the courier's van rides the track instead of the truck) |
+| `hint` | String | The advice beside the parcel in the created and issue views |
 | `statusLabel` | String | The first text line |
 | `etaLabel` | String | The second text line |
 | `isArrived` | Boolean | Plays the attention pulse |
+| `cornerRadius` | Number | The door's corner radius: the card passes its own |
 
-The scene is written by hand in RML. Everything is vector: the arrow mark's paths are generated from the logo SVG by `scripts/svg-path-to-rml.py`, soft shadows and glows are `Feather` paints, and the door's header and text lines are arranged by layout boxes.
+The scene is written by hand in RML. Everything is vector: the arrow mark's paths are generated from the logo SVG by `scripts/svg-path-to-rml.py`, the pictures (truck, courier's van, branch, parcel locker, house, parcel) are small 3D box models drawn in an isometric view by `scripts/art-to-rml.py` (edit the script and run it with `--write`); the script also writes the `Sway` animation, which turns the truck and the van a few degrees to and fro by moving each corner, and the corners of the parcel's folding flaps and tape in its packing loop, and soft shadows and glows are `Feather` paints.
+
+Everything is arranged by layout boxes, and the scene is laid out in CSS pixels: the card artboard is as wide as the canvas and as tall as its content, a door is as wide as the card and 192 high, and the track, its stops and the truck's position are fractions of the door's width. The card gives the canvas the height `src/card-layout.ts` works out from the number of doors.
+
+What Nova Poshta's status code puts on a door (`src/tracker-state.ts`):
+
+| Code | Door |
+|---|---|
+| 1 | Created: an hourglass, a line of advice, and the parcel packed once (its flaps fold shut, the tape and the waybill go on) |
+| 4, 41 | Truck leaving the first stop (the sender's city) |
+| 5 | Truck halfway (on the road) |
+| 6 | Truck past the third stop (the recipient's city) |
+| 101 | The courier's van near the end, a house there |
+| 7 | Line full, the branch lit and pulsing |
+| 8 | Line full, the parcel locker lit and pulsing; a cell opens once, takes the parcel, and a green check pops up |
+| 9, 10, 11 | Line full, the place with a check |
+| anything else | Needs attention: a line of advice and the parcel with a warning |
+
+Before the parcel arrives, the place is a parcel locker when the destination's name says so ("Поштомат №…"), otherwise a branch.
 
 ## License
 

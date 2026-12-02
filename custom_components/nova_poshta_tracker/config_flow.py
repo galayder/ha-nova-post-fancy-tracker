@@ -39,7 +39,8 @@ class NovaPoshtaConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             account = await client.async_get_account()
             now = dt_util.now()
-            numbers = await client.async_get_numbers(now, account.phone)
+            # The dialog shows what is on its way to the account, not what it sent.
+            numbers = (await client.async_get_numbers(now, account.phone)).incoming
             rows = await client.async_track(numbers)
         except InvalidApiKey:
             return "invalid_key"

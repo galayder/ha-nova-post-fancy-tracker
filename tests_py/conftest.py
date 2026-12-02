@@ -54,6 +54,7 @@ def nova_poshta(aioclient_mock):
     fake.on("getCounterparties", lambda p: ok([{"Ref": "r" * 36, "Description": "Olena Test"}]))
     fake.on("getCounterpartyContactPersons", lambda p: ok([{"Phones": "380501234567"}]))
     fake.on("getIncomingDocumentsByPhone", lambda p: ok_result([]))
+    fake.on("getOutgoingDocumentsByPhone", lambda p: ok_result([]))
     fake.on("getDocumentList", lambda p: ok([]))
     fake.on("getStatusDocuments", lambda p: ok([]))
     return fake

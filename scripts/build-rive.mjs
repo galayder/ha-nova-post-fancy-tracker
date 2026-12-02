@@ -1,8 +1,9 @@
 // Builds nova-poshta-tracker.riv (needs `rive login`) and copies it to
 // rives/compiled/, where the Vite build picks it up.
 //   npm run rive:build
-// The scene has no scripts, so nothing is signed and the build does not count
-// against the account's publish allowance.
+// The scene has no scripts, so nothing is signed, but the publish still counts
+// against the workspace's monthly CLI allowance (`rive docs publishing`): run
+// it once the look is settled, not to preview.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 

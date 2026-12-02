@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accountSensors, collectParcels, maxParcels, parcelTitle, type Parcel } from "../src/parcels";
-import { text } from "../src/strings";
+import { tabLabel, text } from "../src/strings";
 import type { HomeAssistant } from "../src/types";
 
 const parcel = (number: string, extra: Partial<Parcel> = {}): Parcel => ({
@@ -11,6 +11,7 @@ const parcel = (number: string, extra: Partial<Parcel> = {}): Parcel => ({
   ScheduledDeliveryDate: "",
   Sender: "",
   Description: "",
+  Recipient: "",
   Delivered: false,
   ...extra,
 });
@@ -50,15 +51,16 @@ describe("accountSensors", () => {
 
 describe("collectParcels", () => {
   it("reports no source without sensors", () => {
-    expect(collectParcels(undefined)).toEqual({ source: "none", parcels: [] });
-    expect(collectParcels(hassWith({}, ["sensor.other"]))).toEqual({ source: "none", parcels: [] });
-    expect(collectParcels(hassWith({}), "sensor.missing")).toEqual({ source: "none", parcels: [] });
+    expect(collectParcels(undefined)).toEqual({ source: "none", parcels: [], outgoing: [] });
+    expect(collectParcels(hassWith({}, ["sensor.other"]))).toEqual({ source: "none", parcels: [], outgoing: [] });
+    expect(collectParcels(hassWith({}), "sensor.missing")).toEqual({ source: "none", parcels: [], outgoing: [] });
   });
 
   it("reports unreachable when every sensor is unavailable", () => {
     expect(collectParcels(hassWith({ "sensor.a": undefined, "sensor.b": undefined }))).toEqual({
       source: "unreachable",
       parcels: [],
+      outgoing: [],
     });
     const hass = hassWith({ "sensor.a": undefined });
     hass.states["sensor.a"].state = "unknown";
@@ -72,7 +74,7 @@ describe("collectParcels", () => {
   });
 
   it("reports an empty account as ok with no parcels", () => {
-    expect(collectParcels(hassWith({ "sensor.a": [] }))).toEqual({ source: "ok", parcels: [] });
+    expect(collectParcels(hassWith({ "sensor.a": [] }))).toEqual({ source: "ok", parcels: [], outgoing: [] });
   });
 
   it("merges two accounts and shows a shared parcel once", () => {
@@ -108,7 +110,7 @@ describe("collectParcels", () => {
   it.each([["x"], [null], [{ a: 1 }], [undefined]])("ignores a malformed parcels attribute: %j", (value) => {
     const hass = hassWith({ "sensor.a": [] });
     hass.states["sensor.a"].attributes.parcels = value;
-    expect(collectParcels(hass)).toEqual({ source: "ok", parcels: [] });
+    expect(collectParcels(hass)).toEqual({ source: "ok", parcels: [], outgoing: [] });
   });
 
   it("skips malformed items and fills in missing fields", () => {
@@ -190,5 +192,51 @@ describe("refresh text", () => {
     expect(text(undefined, "refresh")).toBe("Refresh");
     expect(text({ states: {}, language: "uk" }, "updated", "19:15")).toBe("Оновлено о 19:15");
     expect(text({ states: {}, language: "en" }, "updated", "19:15")).toBe("Updated 19:15");
+  });
+});
+
+describe("outgoing parcels", () => {
+  /** One account whose sensor lists `incoming` and `outgoing`. */
+  const hassBoth = (incoming: unknown[], outgoing?: unknown[]): HomeAssistant => {
+    const hass = hassWith({ "sensor.a_parcels": incoming });
+    if (outgoing) hass.states["sensor.a_parcels"].attributes.outgoing = outgoing;
+    return hass;
+  };
+
+  it("are read from the sensors' outgoing attribute", () => {
+    const list = collectParcels(hassBoth([parcel("1")], [parcel("3"), parcel("2", { Recipient: "Олена" })]));
+    expect(numbers(list)).toEqual(["1"]);
+    expect(list.outgoing.map((p) => p.Number)).toEqual(["2", "3"]);
+    expect(list.outgoing[0].Recipient).toBe("Олена");
+  });
+
+  it("are empty when the sensor has no such attribute", () => {
+    expect(collectParcels(hassBoth([parcel("1")])).outgoing).toEqual([]);
+    expect(collectParcels(undefined).outgoing).toEqual([]);
+  });
+
+  it("leave out a number that is also incoming", () => {
+    const list = collectParcels(hassBoth([parcel("1")], [parcel("1"), parcel("2")]));
+    expect(list.outgoing.map((p) => p.Number)).toEqual(["2"]);
+  });
+
+  it("are titled by the recipient", () => {
+    const sent = parcel("1", { Sender: "Я", Recipient: "Олена", Description: "Книги" });
+    expect(parcelTitle(sent, "outgoing")).toBe("Олена · Книги");
+    expect(parcelTitle(sent)).toBe("Я · Книги");
+  });
+});
+
+describe("tabLabel", () => {
+  const hass = (language: string) => ({ states: {}, language }) as HomeAssistant;
+
+  it("names the tab and counts its parcels", () => {
+    expect(tabLabel(hass("uk"), "incoming", 3)).toBe("Вхідні · 3");
+    expect(tabLabel(hass("en"), "outgoing", 12)).toBe("Outgoing · 12");
+  });
+
+  it("drops the count of an empty tab", () => {
+    expect(tabLabel(hass("en"), "outgoing", 0)).toBe("Outgoing");
+    expect(tabLabel(hass("uk"), "outgoing", 0)).toBe("Вихідні");
   });
 });
