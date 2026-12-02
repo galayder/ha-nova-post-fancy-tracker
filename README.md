@@ -1,4 +1,4 @@
-# Nova Poshta Tracker
+# Nova Post Fancy Tracker
 
 Your Nova Poshta parcels on a [Home Assistant](https://www.home-assistant.io/) dashboard. Connect your account once and every parcel on its way to you shows up on its own, each on its own Nova Poshta locker door: graphite, with the white arrow mark, the sender and the tracking number. A van rides a four-stop track from "created" to "delivered", the stops light up red as the parcel moves, and the van pulses while the parcel waits for you at the branch or postomat.
 
@@ -13,17 +13,17 @@ One install brings both parts: an integration that reads your account's parcels,
 
 ## 1. Install
 
-[![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=galayder&repository=ha-nova-post-tracker&category=integration)
+[![Open your Home Assistant instance and open this repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=galayder&repository=ha-nova-post-fancy-tracker&category=integration)
 
 Click the button, choose **Download**, then restart Home Assistant.
 
-If the button does not work for you: HACS → ⋮ → Custom repositories, add `https://github.com/galayder/ha-nova-post-tracker` with the type **Integration**, then download "Nova Poshta Tracker".
+If the button does not work for you: HACS → ⋮ → Custom repositories, add `https://github.com/galayder/ha-nova-post-fancy-tracker` with the type **Integration**, then download "Nova Post Fancy Tracker".
 
 ## 2. Connect your account
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nova_poshta_tracker)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nova_post_fancy_tracker)
 
-1. Click the button (or Settings → Devices & services → Add integration → "Nova Poshta Tracker").
+1. Click the button (or Settings → Devices & services → Add integration → "Nova Post Fancy Tracker").
 2. The dialog links to your [Nova Poshta key page](https://new.novaposhta.ua/dashboard/settings/developers). Sign in there, create a key and copy it.
 3. Paste the key. The dialog shows the parcels that are on their way to you right now; confirm.
 4. Reload the browser once, so it picks up the card.
@@ -34,7 +34,7 @@ You can connect several accounts (one per person in the household) by repeating 
 
 ## 3. Add the card
 
-Edit a dashboard, **Add card**, pick "Nova Poshta Tracker". Or in YAML:
+Edit a dashboard, **Add card**, pick "Nova Post Fancy Tracker". Or in YAML:
 
 ```yaml
 type: custom:nova-poshta-card
@@ -86,7 +86,7 @@ Needs Node 24 (`nvm use`), Python 3.13 or newer and, for the animation, the [Riv
 ```bash
 npm install
 npm test            # the card: parcel collection, status mapping
-npm run build       # typecheck, then build the card into custom_components/nova_poshta_tracker/frontend/
+npm run build       # typecheck, then build the card into custom_components/nova_post_fancy_tracker/frontend/
 npm run rive:preview  # the whole card in the Rive previewer, with sample parcels; rebuilds as you edit the scene
 npm run rive:build  # publish the .riv once the scene looks right in the previewer
 
@@ -97,7 +97,7 @@ npm run ha:deploy   # build, copy the integration to a Home Assistant OS over SS
 npm run ha:clean    # remove that copy again, to install from HACS like a user
 ```
 
-The built card in `custom_components/nova_poshta_tracker/frontend/` is committed: HACS installs the integration folder exactly as it is in the repository. Run `npm run build` and commit the result whenever `src/` or the `.riv` changes; CI fails if it is stale. The version lives in both `package.json` and `manifest.json` (`npm run check:version`).
+The built card in `custom_components/nova_post_fancy_tracker/frontend/` is committed: HACS installs the integration folder exactly as it is in the repository. Run `npm run build` and commit the result whenever `src/` or the `.riv` changes; CI fails if it is stale. The version lives in both `package.json` and `manifest.json` (`npm run check:version`).
 
 `npm run ha:deploy` and `ha:clean` use the Terminal & SSH app with key login. Set `HA_HOST` and `HA_SSH_KEY` if yours differ from the defaults in [scripts/ha-deploy.mjs](scripts/ha-deploy.mjs).
 
@@ -107,12 +107,12 @@ A release is a `vX.Y.Z` tag matching the version; the release workflow publishes
 
 | Path | What it is |
 |---|---|
-| `custom_components/nova_poshta_tracker/api.py` | The Nova Poshta API calls. |
-| `custom_components/nova_poshta_tracker/parcels.py` | Tracking rows → the parcel records the sensor exposes; which parcels are listed. |
-| `custom_components/nova_poshta_tracker/coordinator.py`, `sensor.py` | Polling and the parcels sensor. |
-| `custom_components/nova_poshta_tracker/config_flow.py` | The setup dialog. |
-| `custom_components/nova_poshta_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
-| `custom_components/nova_poshta_tracker/frontend/` | The built card (generated). |
+| `custom_components/nova_post_fancy_tracker/api.py` | The Nova Poshta API calls. |
+| `custom_components/nova_post_fancy_tracker/parcels.py` | Tracking rows → the parcel records the sensor exposes; which parcels are listed. |
+| `custom_components/nova_post_fancy_tracker/coordinator.py`, `sensor.py` | Polling and the parcels sensor. |
+| `custom_components/nova_post_fancy_tracker/config_flow.py` | The setup dialog. |
+| `custom_components/nova_post_fancy_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
+| `custom_components/nova_post_fancy_tracker/frontend/` | The built card (generated). |
 | `src/nova-poshta-card.ts` | The card: title, canvas, "+N more", footer. |
 | `src/card-scene.ts` | The Rive scene on the canvas: feeds its view model, reports the selected tab. |
 | `src/card-layout.ts` | The scene's heights, for sizing the canvas. |
@@ -122,6 +122,7 @@ A release is a `vX.Y.Z` tag matching the version; the release workflow publishes
 | `src/nova-poshta-card-editor.ts` | The visual editor. |
 | `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene. Artboard `ParcelCard` (state machine `CardSM`, view model `ParcelCardVM`): the tabs and the lists of doors. Artboard `ParcelTracker` (`TrackerSM`, `ParcelTrackerVM`): one door. Sample parcels for the previewer. Declarative RML, no scripts. |
 | `rives/compiled/nova-poshta-tracker.riv` | The built animation the bundle ships. |
+| `custom_components/nova_post_fancy_tracker/brand/` | The integration's icon, drawn by `scripts/brand-icon.py`: the mark's four arrows as solid red blocks, standing, in the pictures' isometric view. |
 
 ### The view models
 
@@ -151,7 +152,7 @@ Each door is a `ParcelTrackerVM`:
 
 The scene is written by hand in RML. Everything is vector: the arrow mark's paths are generated from the logo SVG by `scripts/svg-path-to-rml.py`, the pictures (truck, courier's van, branch, parcel locker, house, parcel) are small 3D box models drawn in an isometric view by `scripts/art-to-rml.py` (edit the script and run it with `--write`); the script also writes the `Sway` animation, which turns the truck and the van a few degrees to and fro by moving each corner, and the corners of the parcel's folding flaps and tape in its packing loop, and soft shadows and glows are `Feather` paints.
 
-Everything is arranged by layout boxes, and the scene is laid out in CSS pixels: the card artboard is as wide as the canvas and as tall as its content, a door is as wide as the card and 192 high, and the track, its stops and the truck's position are fractions of the door's width. The card gives the canvas the height `src/card-layout.ts` works out from the number of doors.
+Everything is arranged by layout boxes, and the scene is laid out in CSS pixels: the card artboard is as wide as the canvas and as tall as its content, a door is as wide as the card and 192 high (117 for the "no parcels" door, which has no track), and the track, its stops and the truck's position are fractions of the door's width. The card gives the canvas the height `src/card-layout.ts` works out from the number of doors.
 
 What Nova Poshta's status code puts on a door (`src/tracker-state.ts`):
 

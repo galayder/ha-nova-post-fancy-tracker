@@ -3,7 +3,7 @@ import type { HomeAssistant } from "./types";
 /**
  * One parcel, as the integration's sensors list them: those coming to the
  * account in the `parcels` attribute, those it sent in `outgoing`
- * (custom_components/nova_poshta_tracker/parcels.py).
+ * (custom_components/nova_post_fancy_tracker/parcels.py).
  */
 export interface Parcel {
   Number: string;
@@ -41,7 +41,7 @@ export interface ParcelList {
 }
 
 /** The integration's domain: what the entity registry calls its `platform`. */
-export const PLATFORM = "nova_poshta_tracker";
+export const PLATFORM = "nova_post_fancy_tracker";
 export const DEFAULT_MAX_PARCELS = 3;
 const MAX_PARCELS_LIMIT = 8;
 

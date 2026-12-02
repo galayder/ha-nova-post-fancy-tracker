@@ -44,7 +44,7 @@ export default defineConfig({
   define: { __ASSET_HASHES__: JSON.stringify(assetHashes()) },
   plugins: [riveAssets()],
   build: {
-    outDir: "custom_components/nova_poshta_tracker/frontend",
+    outDir: "custom_components/nova_post_fancy_tracker/frontend",
     emptyOutDir: true,
     sourcemap: false,
     target: "es2022",

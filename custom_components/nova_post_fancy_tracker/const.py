@@ -1,8 +1,8 @@
-"""Constants for the Nova Poshta Tracker integration."""
+"""Constants for the Nova Post Fancy Tracker integration."""
 
 from datetime import timedelta
 
-DOMAIN = "nova_poshta_tracker"
+DOMAIN = "nova_post_fancy_tracker"
 
 API_URL = "https://api.novaposhta.ua/v2.0/json/"
 KEY_PAGE_URL = "https://new.novaposhta.ua/dashboard/settings/developers"
@@ -19,5 +19,5 @@ LOOKBACK_DAYS = 60
 DELIVERED_KEEP = timedelta(hours=24)
 
 # Where the bundled card is served from.
-FRONTEND_URL = "/nova_poshta_tracker/frontend"
+FRONTEND_URL = "/nova_post_fancy_tracker/frontend"
 CARD_FILE = "nova-poshta-card.js"

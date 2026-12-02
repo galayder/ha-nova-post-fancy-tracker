@@ -175,7 +175,7 @@ export class NovaPoshtaCard extends LitElement {
   private fitCanvas(): void {
     const canvas = this.canvas;
     if (!canvas) return;
-    const height = `${cardHeight(this.doors(this.tab).doors.length)}px`;
+    const height = `${cardHeight(this.doors(this.tab).doors.map((door) => door.state.stage))}px`;
     if (canvas.style.height !== height) canvas.style.height = height;
     this.scene?.resize();
   }

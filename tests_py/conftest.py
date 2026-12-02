@@ -17,7 +17,7 @@ class FakeNovaPoshta:
             AiohttpClientMockResponse,
         )
 
-        from custom_components.nova_poshta_tracker.const import API_URL
+        from custom_components.nova_post_fancy_tracker.const import API_URL
 
         self.requests: list[dict] = []
         self.handlers: dict = {}

@@ -12,10 +12,18 @@ export const SEAM = 6;
 /** The tab bar (44) and the seam under it. */
 export const TAB_BAR = 44 + SEAM;
 
-/** The card's height in pixels; an empty tab still shows one door (a notice). */
-export function cardHeight(doors: number): number {
-  const shown = Math.max(1, doors);
-  return TAB_BAR + shown * DOOR_HEIGHT + (shown - 1) * SEAM;
+/** The door that says there are no parcels (stage 5): it has no scene under its text. */
+export const COMPACT_DOOR_HEIGHT = 117;
+
+/** How tall the door of a view (`TrackerState.stage`) is. */
+export function doorHeight(stage: number): number {
+  return stage === 5 ? COMPACT_DOOR_HEIGHT : DOOR_HEIGHT;
+}
+
+/** The card's height in pixels, given the stage of each door it shows; with none it still holds one door. */
+export function cardHeight(stages: readonly number[]): number {
+  const heights = stages.length ? stages.map(doorHeight) : [DOOR_HEIGHT];
+  return TAB_BAR + heights.reduce((sum, height) => sum + height, 0) + (heights.length - 1) * SEAM;
 }
 
 /** The corner radius the doors and the tab bar take from the card; never rounder than a pill. */
