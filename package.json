@@ -1,6 +1,6 @@
 {
   "name": "ha-nova-post-fancy-tracker",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Nova Poshta parcels in Home Assistant: an account integration with an animated tracker card",
   "type": "module",
   "module": "custom_components/nova_post_fancy_tracker/frontend/nova-poshta-card.js",

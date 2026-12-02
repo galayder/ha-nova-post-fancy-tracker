@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 import { COMPACT_DOOR_HEIGHT, DOOR_HEIGHT, SEAM, TAB_BAR, cardHeight, doorHeight, doorRadius } from "../src/card-layout";
 
 describe("cardHeight", () => {
-  it("is the tab bar and the doors with a seam between them", () => {
-    expect(cardHeight([1, 2, 3])).toBe(TAB_BAR + 3 * DOOR_HEIGHT + 2 * SEAM);
-    expect(cardHeight([2, 1, 0, 3])).toBe(836); // the artboard as authored: four sample doors
+  it("is the tab bar and the door, when there is one", () => {
+    expect(cardHeight([1])).toBe(TAB_BAR + DOOR_HEIGHT);
   });
 
-  it("is compact for the door that says there are no parcels: it has no track", () => {
+  it("shows the first door whole and a fifth of the second, however many follow: the rest is scrolled to", () => {
+    expect(cardHeight([1, 2])).toBe(TAB_BAR + DOOR_HEIGHT + SEAM + 30);
+    expect(cardHeight([1, 2, 3])).toBe(cardHeight([1, 2]));
+    expect(cardHeight([2, 1, 0, 3])).toBe(238); // the artboard as authored: four sample doors
+  });
+
+  it("is compact for the door that says there are no parcels: two lines of text, no header and no track", () => {
     expect(doorHeight(5)).toBe(COMPACT_DOOR_HEIGHT);
     expect(cardHeight([5])).toBe(TAB_BAR + COMPACT_DOOR_HEIGHT);
+    expect(cardHeight([5])).toBe(124); // as the scene lays it out: 50 + 16 + 26 + 2 + 18 + 12
     expect(COMPACT_DOOR_HEIGHT).toBeLessThan(DOOR_HEIGHT);
   });
 

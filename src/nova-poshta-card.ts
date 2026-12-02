@@ -255,7 +255,7 @@ export class NovaPoshtaCard extends LitElement {
     canvas {
       display: block;
       width: 100%;
-      /* The height is set to fit the selected tab's doors (fitCanvas). */
+      /* The height is set for the selected tab: its first door and a peek of the second (fitCanvas). */
     }
     .error {
       padding: 8px 16px;

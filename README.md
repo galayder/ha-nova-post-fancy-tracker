@@ -40,7 +40,7 @@ Edit a dashboard, **Add card**, pick "Nova Post Fancy Tracker". Or in YAML:
 type: custom:nova-poshta-card
 ```
 
-That is all: the card lists the parcels of every connected account in two tabs, **Incoming** (on their way to you, the one waiting for pickup first) and **Outgoing** (the ones you sent). Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
+That is all: the card lists the parcels of every connected account in two tabs, **Incoming** (on their way to you, the one waiting for pickup first) and **Outgoing** (the ones you sent). A tab with more than one parcel shows the first whole and the top of the second; scroll it (drag or wheel) for the rest; a soft shade marks the edge where there is more to see, a thin scroll bar shows while it moves, and switching tabs starts again from the top. Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
 
 | Option | Required | Description |
 |---|---|---|
@@ -131,9 +131,12 @@ The card drives the scene only through `ParcelCardVM`:
 | Property | Type | Meaning |
 |---|---|---|
 | `incoming`, `outgoing` | List | One `ParcelTrackerVM` item per door of the tab |
-| `tab` | Number | 0 incoming, 1 outgoing. A click on a tab writes it inside the scene; the card reads it to size the canvas |
+| `tab` | Number | 0 incoming, 1 outgoing. A click on a tab writes it inside the scene, where the red indicator slides to that tab; the card reads it to size the canvas |
 | `incomingLabel`, `outgoingLabel` | String | The tab texts, with the number of parcels |
 | `cornerRadius` | Number | The tab bar's corner radius |
+| `incomingScroll`, `outgoingScroll` | Number | How far each list is scrolled. The scene keeps them; a click on a tab writes 0 to both, so a tab always opens at its top |
+| `incomingScrollPercent`, `outgoingScrollPercent` | Number | Written by the scene: how far through each list it is, 0–1. With the scroll offset it decides the shades: one at the top once the list has left its top, one at the bottom while there is more below |
+| `incomingScrolling`, `outgoingScrolling` | Boolean | Written by the scene while a list moves: its scroll bar shows, and fades when the list stops |
 
 Each door is a `ParcelTrackerVM`:
 
@@ -141,7 +144,7 @@ Each door is a `ParcelTrackerVM`:
 |---|---|---|
 | `title` | String | The header line: sender (or recipient) · contents, upper-cased by the card |
 | `number` | String | The tracking number, top right, grouped by the card: `20 4500 0000 0001` |
-| `stage` | Number | Which view the door shows. 0 created and 4 issue: the parcel with a line of advice, no track. 1 in transit, 2 arrived, 3 delivered, 5 idle (the "no parcels" door): the track |
+| `stage` | Number | Which view the door shows. 0 created and 4 issue: the parcel with a line of advice, no track. 1 in transit, 2 arrived, 3 delivered: the track. 5 idle (the "no parcels" door): the two text lines alone, no header row and no track |
 | `progress` | Number | 0–100 along the track: where the truck is, how much of the line is red, which of the three stops are lit |
 | `place` | Number | What stands at the end of the track, in place of a fourth stop: 0 a branch, 1 a parcel locker, 2 a house (delivery to an address, and the courier's van rides the track instead of the truck) |
 | `hint` | String | The advice beside the parcel in the created and issue views |
@@ -152,7 +155,7 @@ Each door is a `ParcelTrackerVM`:
 
 The scene is written by hand in RML. Everything is vector: the arrow mark's paths are generated from the logo SVG by `scripts/svg-path-to-rml.py`, the pictures (truck, courier's van, branch, parcel locker, house, parcel) are small 3D box models drawn in an isometric view by `scripts/art-to-rml.py` (edit the script and run it with `--write`); the script also writes the `Sway` animation, which turns the truck and the van a few degrees to and fro by moving each corner, and the corners of the parcel's folding flaps and tape in its packing loop, and soft shadows and glows are `Feather` paints.
 
-Everything is arranged by layout boxes, and the scene is laid out in CSS pixels: the card artboard is as wide as the canvas and as tall as its content, a door is as wide as the card and 192 high (117 for the "no parcels" door, which has no track), and the track, its stops and the truck's position are fractions of the door's width. The card gives the canvas the height `src/card-layout.ts` works out from the number of doors.
+Everything is arranged by layout boxes, and the scene is laid out in CSS pixels: the card artboard is as wide and as tall as the canvas, a door is as wide as the card and 152 high (74 for the "no parcels" door, which has neither the header row nor the track), and the track, its stops and the truck's position are fractions of the door's width. The card gives the canvas the height `src/card-layout.ts` works out: one door is shown whole; of more, the first is whole and a fifth of the second shows, and the scene scrolls to the rest (drag or wheel).
 
 What Nova Poshta's status code puts on a door (`src/tracker-state.ts`):
 

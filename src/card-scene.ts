@@ -39,8 +39,9 @@ export interface CardSceneEvents {
  * view model; which tab is selected lives in the file and is reported back.
  *
  * The artboard is laid out in CSS pixels, as wide as the canvas: its doors
- * reflow to that width. Its height hugs its content, and the owner gives the
- * canvas the same height (src/card-layout.ts).
+ * reflow to that width. It is as tall as the canvas too: the owner makes the
+ * canvas tall enough for the first door and a fifth of the second
+ * (src/card-layout.ts), and the scene scrolls to the rest by drag or wheel.
  */
 export class CardScene {
   private rive?: Rive;

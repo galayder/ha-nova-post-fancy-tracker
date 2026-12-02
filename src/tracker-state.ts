@@ -6,8 +6,9 @@ import type { HomeAssistant } from "./types";
 export interface TrackerState {
   /**
    * Which view the door shows: 0 created and 4 issue are the parcel with a
-   * line of advice; 1 in transit, 2 arrived at the branch or parcel locker,
-   * 3 delivered and 5 idle (the "no parcels" door) are the track.
+   * line of advice; 1 in transit, 2 arrived at the branch or parcel locker and
+   * 3 delivered are the track; 5 idle (the "no parcels" door) is the two text
+   * lines alone, with no header and no track.
    */
   stage: number;
   /** 0–100 along the track: where the truck is, how much of the line is red. */
@@ -72,7 +73,7 @@ export const PREVIEW_STATE: TrackerState = {
 };
 
 /**
- * A door that carries a message instead of a parcel: an empty track for "no
+ * A door that carries a message instead of a parcel: just the text for "no
  * parcels", the parcel with a warning when Nova Poshta cannot be reached.
  */
 export function noticeState(kind: "empty" | "unreachable", status: string, detail = ""): TrackerState {
