@@ -1,7 +1,7 @@
 node_modules/
 .DS_Store
 *.log
-# custom_components/nova_poshta_tracker/frontend/ is build output committed on
+# custom_components/nova_post_fancy_tracker/frontend/ is build output committed on
 # purpose: HACS installs the integration folder as it is in the repository.
 
 # Python

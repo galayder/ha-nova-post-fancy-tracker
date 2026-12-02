@@ -7,7 +7,7 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.nova_poshta_tracker.const import DOMAIN, KEY_PAGE_URL
+from custom_components.nova_post_fancy_tracker.const import DOMAIN, KEY_PAGE_URL
 
 from .conftest import ok
 from .test_init import account_with, sends, track

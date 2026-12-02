@@ -43,4 +43,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: The committed card must match a fresh build
-        run: git diff --exit-code -- custom_components/nova_poshta_tracker/frontend
+        run: git diff --exit-code -- custom_components/nova_post_fancy_tracker/frontend

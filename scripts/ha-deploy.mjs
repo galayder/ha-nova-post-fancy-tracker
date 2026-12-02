@@ -1,7 +1,7 @@
 // Development helper for a Home Assistant OS instance reached over SSH (the
 // Terminal & SSH app, key login as root).
 //
-//   npm run ha:deploy   build, then copy custom_components/nova_poshta_tracker
+//   npm run ha:deploy   build, then copy custom_components/nova_post_fancy_tracker
 //                       to /config/custom_components and restart Core
 //   npm run ha:clean    remove what this script ever put there (the copied
 //                       integration, the old /config/www card and its
@@ -22,7 +22,7 @@ const HOST = process.env.HA_HOST ?? "192.168.3.11";
 const KEY = process.env.HA_SSH_KEY ?? join(homedir(), ".ssh/homeassistant");
 const URL_BASE = `http://${HOST}:8123`;
 const CONFIG = "/config/configuration.yaml";
-const COMPONENT = "nova_poshta_tracker";
+const COMPONENT = "nova_post_fancy_tracker";
 const COMPONENTS_DIR = "/config/custom_components";
 // What versions before 0.2.0 deployed.
 const OLD_WWW = "/config/www/nova-poshta-card";
@@ -101,8 +101,8 @@ async function main(mode) {
   console.log("ha:deploy: integration copied; restarting Home Assistant Core…");
   await restartAndWait();
   console.log(`ha:deploy: ready at ${URL_BASE}.
-  1. Settings → Devices & services → Add integration → "Nova Poshta Tracker" (first time only).
-  2. Reload the browser, then Add card → "Nova Poshta Tracker", or:
+  1. Settings → Devices & services → Add integration → "Nova Post Fancy Tracker" (first time only).
+  2. Reload the browser, then Add card → "Nova Post Fancy Tracker", or:
 
        type: custom:nova-poshta-card
 `);

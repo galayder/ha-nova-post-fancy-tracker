@@ -20,7 +20,7 @@ const parcel = (number: string, extra: Partial<Parcel> = {}): Parcel => ({
 function hassWith(sensors: Record<string, unknown[] | undefined>, others: string[] = []): HomeAssistant {
   const hass: HomeAssistant = { states: {}, entities: {} };
   for (const [id, parcels] of Object.entries(sensors)) {
-    hass.entities![id] = { platform: "nova_poshta_tracker" };
+    hass.entities![id] = { platform: "nova_post_fancy_tracker" };
     hass.states[id] =
       parcels === undefined
         ? { entity_id: id, state: "unavailable", attributes: {} }
@@ -43,7 +43,7 @@ describe("accountSensors", () => {
 
   it("ignores non-sensor entities and a hass without a registry", () => {
     const hass = hassWith({ "sensor.a_parcels": [] });
-    hass.entities!["button.a_refresh"] = { platform: "nova_poshta_tracker" };
+    hass.entities!["button.a_refresh"] = { platform: "nova_post_fancy_tracker" };
     expect(accountSensors(hass)).toEqual(["sensor.a_parcels"]);
     expect(accountSensors({ states: {} })).toEqual([]);
   });

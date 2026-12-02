@@ -1,9 +1,9 @@
 {
-  "name": "ha-nova-post-tracker",
+  "name": "ha-nova-post-fancy-tracker",
   "version": "0.4.0",
   "description": "Nova Poshta parcels in Home Assistant: an account integration with an animated tracker card",
   "type": "module",
-  "module": "custom_components/nova_poshta_tracker/frontend/nova-poshta-card.js",
+  "module": "custom_components/nova_post_fancy_tracker/frontend/nova-poshta-card.js",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build",
@@ -28,7 +28,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/galayder/ha-nova-post-tracker.git"
+    "url": "git+https://github.com/galayder/ha-nova-post-fancy-tracker.git"
   },
   "dependencies": {
     "@rive-app/webgl2": "^2.49.4",

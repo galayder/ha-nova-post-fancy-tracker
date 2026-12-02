@@ -1,4 +1,4 @@
-"""Nova Poshta Tracker: parcels of a Nova Poshta account, with a dashboard card."""
+"""Nova Post Fancy Tracker: parcels of a Nova Poshta account, with a dashboard card."""
 
 from __future__ import annotations
 

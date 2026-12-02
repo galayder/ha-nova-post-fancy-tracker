@@ -7,8 +7,8 @@ from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from custom_components.nova_poshta_tracker.const import CARD_FILE, DOMAIN, FRONTEND_URL
-from custom_components.nova_poshta_tracker.parcels import KYIV
+from custom_components.nova_post_fancy_tracker.const import CARD_FILE, DOMAIN, FRONTEND_URL
+from custom_components.nova_post_fancy_tracker.parcels import KYIV
 
 from .conftest import ok, ok_result
 

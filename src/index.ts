@@ -8,11 +8,11 @@ window.customCards = window.customCards ?? [];
 if (!window.customCards.some((card) => card.type === NOVA_POSHTA_CARD_TAG)) {
   window.customCards.push({
     type: NOVA_POSHTA_CARD_TAG,
-    name: "Nova Poshta Tracker",
+    name: "Nova Post Fancy Tracker",
     description: "Animated trackers for every Nova Poshta parcel on its way to you.",
     preview: true,
-    documentationURL: "https://github.com/galayder/ha-nova-post-tracker",
+    documentationURL: "https://github.com/galayder/ha-nova-post-fancy-tracker",
   });
 }
 
-console.info(`%c NOVA POSHTA TRACKER %c v${version} `, "color:#fff;background:#da291c", "color:#da291c;background:#fff");
+console.info(`%c NOVA POST FANCY TRACKER %c v${version} `, "color:#fff;background:#da291c", "color:#da291c;background:#fff");

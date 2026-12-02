@@ -6,13 +6,13 @@ import aiohttp
 import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from custom_components.nova_poshta_tracker.api import (
+from custom_components.nova_post_fancy_tracker.api import (
     Account,
     CannotConnect,
     InvalidApiKey,
     NovaPoshtaClient,
 )
-from custom_components.nova_poshta_tracker.const import API_URL
+from custom_components.nova_post_fancy_tracker.const import API_URL
 
 from .conftest import ok, ok_result
 
@@ -162,7 +162,7 @@ async def test_rate_limit_is_waited_out(client, nova_poshta, monkeypatch):
     async def fake_sleep(seconds):
         waits.append(seconds)
 
-    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("custom_components.nova_post_fancy_tracker.api.asyncio.sleep", fake_sleep)
     answers = [LIMITED, {**LIMITED, "info": ["Try again after 0 seconds"]}, ok([{"Number": "1", "StatusCode": "5"}])]
     nova_poshta.on("getStatusDocuments", lambda p: answers.pop(0))
     assert await client.async_track(["1"]) == [{"Number": "1", "StatusCode": "5"}]
@@ -173,7 +173,7 @@ async def test_rate_limit_gives_up_after_three_tries(client, nova_poshta, monkey
     async def fake_sleep(seconds):
         pass
 
-    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("custom_components.nova_post_fancy_tracker.api.asyncio.sleep", fake_sleep)
     nova_poshta.on("getStatusDocuments", lambda p: LIMITED)
     with pytest.raises(CannotConnect):
         await client.async_track(["1"])
@@ -187,7 +187,7 @@ def waits(monkeypatch):
     async def fake_sleep(seconds):
         recorded.append(seconds)
 
-    monkeypatch.setattr("custom_components.nova_poshta_tracker.api.asyncio.sleep", fake_sleep)
+    monkeypatch.setattr("custom_components.nova_post_fancy_tracker.api.asyncio.sleep", fake_sleep)
     return recorded
 
 

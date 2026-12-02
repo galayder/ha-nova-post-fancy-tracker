@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.nova_poshta_tracker.parcels import active_parcels, to_parcel, waiting_count
+from custom_components.nova_post_fancy_tracker.parcels import active_parcels, to_parcel, waiting_count
 
 KYIV = ZoneInfo("Europe/Kyiv")
 NOW = datetime(2026, 12, 1, 12, 0, 0, tzinfo=KYIV)
