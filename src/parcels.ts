@@ -1,8 +1,9 @@
 import type { HomeAssistant } from "./types";
 
 /**
- * One parcel, as the integration's sensors list them in their `parcels`
- * attribute (custom_components/nova_poshta_tracker/parcels.py).
+ * One parcel, as the integration's sensors list them: those coming to the
+ * account in the `parcels` attribute, those it sent in `outgoing`
+ * (custom_components/nova_poshta_tracker/parcels.py).
  */
 export interface Parcel {
   Number: string;
@@ -17,8 +18,13 @@ export interface Parcel {
   Sender: string;
   /** What is inside. */
   Description: string;
+  /** Who it goes to; only known for parcels the account sent. */
+  Recipient: string;
   Delivered: boolean;
 }
+
+/** Whether a parcel is coming to the account or was sent by it. */
+export type Direction = "incoming" | "outgoing";
 
 /**
  * Where a list came from: no account connected, every account's sensor
@@ -28,7 +34,10 @@ export type ParcelSource = "none" | "unreachable" | "ok";
 
 export interface ParcelList {
   source: ParcelSource;
+  /** Parcels coming to the accounts. */
   parcels: Parcel[];
+  /** Parcels the accounts sent; a number that is also incoming is not repeated here. */
+  outgoing: Parcel[];
 }
 
 /** The integration's domain: what the entity registry calls its `platform`. */
@@ -37,7 +46,7 @@ export const DEFAULT_MAX_PARCELS = 3;
 const MAX_PARCELS_LIMIT = 8;
 
 const PICKUP_CODES = new Set(["7", "8"]);
-const TEXT_FIELDS = ["StatusCode", "Status", "WarehouseRecipient", "ScheduledDeliveryDate", "Sender", "Description"] as const;
+const TEXT_FIELDS = ["StatusCode", "Status", "WarehouseRecipient", "ScheduledDeliveryDate", "Sender", "Description", "Recipient"] as const;
 
 /** Entity ids of the connected accounts' parcel sensors, sorted. */
 export function accountSensors(hass: HomeAssistant): string[] {
@@ -80,21 +89,28 @@ const isReachable = (state: string) => !["unavailable", "unknown"].includes(stat
  */
 export function collectParcels(hass: HomeAssistant | undefined, entityId?: string): ParcelList {
   const sensors = sourceIds(hass, entityId).map((id) => hass!.states[id]);
-  if (!sensors.length) return { source: "none", parcels: [] };
+  if (!sensors.length) return { source: "none", parcels: [], outgoing: [] };
 
   const reachable = sensors.filter((entity) => isReachable(entity.state));
-  if (!reachable.length) return { source: "unreachable", parcels: [] };
+  if (!reachable.length) return { source: "unreachable", parcels: [], outgoing: [] };
 
-  const byNumber = new Map<string, Parcel>();
-  for (const entity of reachable) {
-    const items = entity.attributes.parcels;
-    if (!Array.isArray(items)) continue;
-    for (const item of items) {
-      const parcel = toParcel(item);
-      if (parcel && !byNumber.has(parcel.Number)) byNumber.set(parcel.Number, parcel);
+  /** The parcels of one attribute across the accounts, without the numbers in `taken`. */
+  const collect = (attribute: string, taken?: Map<string, Parcel>): Map<string, Parcel> => {
+    const byNumber = new Map<string, Parcel>();
+    for (const entity of reachable) {
+      const items = entity.attributes[attribute];
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        const parcel = toParcel(item);
+        if (parcel && !byNumber.has(parcel.Number) && !taken?.has(parcel.Number)) byNumber.set(parcel.Number, parcel);
+      }
     }
-  }
-  return { source: "ok", parcels: [...byNumber.values()].sort(compare) };
+    return byNumber;
+  };
+  const incoming = collect("parcels");
+  // One account's outgoing parcel can be another's incoming one: it is shown as incoming.
+  const outgoing = collect("outgoing", incoming);
+  return { source: "ok", parcels: [...incoming.values()].sort(compare), outgoing: [...outgoing.values()].sort(compare) };
 }
 
 /** When Nova Poshta last answered for the card's accounts; undefined when not known. */
@@ -107,9 +123,10 @@ export function lastRefresh(hass: HomeAssistant | undefined, entityId?: string):
   return times.length ? new Date(Math.max(...times)) : undefined;
 }
 
-/** "Sender · contents", whichever of them is known. */
-export function parcelTitle(parcel: Parcel): string {
-  return [parcel.Sender, parcel.Description].filter(Boolean).join(" · ") || "Nova Poshta";
+/** "Sender · contents" (the recipient for a parcel the account sent), whichever of them is known. */
+export function parcelTitle(parcel: Parcel, direction: Direction = "incoming"): string {
+  const who = direction === "outgoing" ? parcel.Recipient : parcel.Sender;
+  return [who, parcel.Description].filter(Boolean).join(" · ") || "Nova Poshta";
 }
 
 /** How many parcels the card draws at once: each one is a live animation. */

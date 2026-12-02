@@ -10,7 +10,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.nova_poshta_tracker.const import DOMAIN, KEY_PAGE_URL
 
 from .conftest import ok
-from .test_init import account_with, track
+from .test_init import account_with, sends, track
 
 KEY = "secret-key-123"
 REF = "r" * 36
@@ -144,3 +144,13 @@ async def test_reauth_when_the_account_cannot_be_identified(hass, nova_poshta):
     nova_poshta.on("getCounterparties", lambda p: ok([]))
     result = await submit(hass, await entry.start_reauth_flow(hass), {"api_key": KEY})
     assert result["step_id"] == "reauth_confirm" and result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_the_dialog_previews_only_parcels_coming_to_the_account(hass, nova_poshta):
+    account_with(nova_poshta, [track("1")])
+    sends(nova_poshta, [track("5"), track("6")])
+    nova_poshta.on("getStatusDocuments", lambda p: ok([track(d["DocumentNumber"]) for d in p["Documents"]]))
+    result = await submit(hass, await start(hass), {"api_key": KEY})
+    assert result["description_placeholders"] == {"count": "1", "parcels": "- 1: Прямує"}
+    # The dialog does not track what it does not show.
+    assert [d["DocumentNumber"] for d in nova_poshta.calls("getStatusDocuments")[0]["methodProperties"]["Documents"]] == ["1"]

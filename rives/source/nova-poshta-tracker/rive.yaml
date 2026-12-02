@@ -1,5 +1,8 @@
 name: nova-poshta-tracker
-main: "ParcelTracker"
+main: "ParcelCard"
 logs:
   file: build/rive.log
   problems: build/problems.log
+push:
+  projectId: 187393
+  fileId: 2767852

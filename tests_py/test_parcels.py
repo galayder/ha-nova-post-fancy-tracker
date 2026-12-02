@@ -180,3 +180,54 @@ def test_sender_names_from_the_account_lists_reach_the_records():
     rows = [row("1", CounterpartySenderDescription="Приватна особа"), row("2")]
     parcels = active_parcels(rows, NOW, {}, numbers={"1": "Шевченко Олена", "2": "", "3": "Коваль Іван"})
     assert [(p["Number"], p["Sender"]) for p in parcels] == [("1", "Шевченко Олена"), ("2", "Rozetka"), ("3", "Коваль Іван")]
+
+
+# ---- Outgoing parcels --------------------------------------------------------
+
+
+def test_outgoing_record_names_the_recipient_and_nothing_else_new():
+    parcel = to_parcel(
+        row(CounterpartyRecipientDescription="ТОВ Вектор", PhoneRecipient="380501234567", RecipientFullNameEW="Коваль Олена"),
+        outgoing=True,
+    )
+    assert set(parcel) == KEYS | {"Recipient"}
+    assert parcel["Recipient"] == "ТОВ Вектор"
+    assert "380501234567" not in str(parcel)
+
+
+def test_incoming_record_has_no_recipient():
+    assert "Recipient" not in to_parcel(row(CounterpartyRecipientDescription="ТОВ Вектор", RecipientFullNameEW="Коваль Олена"))
+
+
+@pytest.mark.parametrize(
+    ("fields", "hint", "expected"),
+    [
+        ({"CounterpartyRecipientDescription": "Приватна особа", "RecipientFullNameEW": "Коваль Олена"}, "", "Коваль Олена"),
+        ({"CounterpartyRecipientDescription": "Приватна особа", "RecipientFullName": "Коваль Олена"}, "", "Коваль Олена"),
+        ({"CounterpartyRecipientDescription": "", "RecipientFullNameEW": ""}, " Шевченко Іван ", "Шевченко Іван"),
+        ({"CounterpartyRecipientDescription": "Приватна особа"}, "", "Приватна особа"),
+        ({}, "", ""),
+    ],
+)
+def test_a_private_recipient_is_shown_by_name(fields, hint, expected):
+    assert to_parcel(row(**fields), hint, outgoing=True)["Recipient"] == expected
+
+
+def test_outgoing_hint_is_the_recipient_not_the_sender():
+    parcel = to_parcel(row(CounterpartySenderDescription="Приватна особа"), "Коваль Олена", outgoing=True)
+    assert parcel["Recipient"] == "Коваль Олена" and parcel["Sender"] == "Приватна особа"
+
+
+def test_delivered_outgoing_kept_24h():
+    fresh = row("1", "9", RecipientDateTime=(NOW - timedelta(hours=23)).strftime("%d-%m-%Y %H:%M:%S"))
+    old = row("2", "9", RecipientDateTime=(NOW - timedelta(hours=25)).strftime("%d-%m-%Y %H:%M:%S"))
+    parcels = active_parcels([fresh, old], NOW, {}, numbers={"1": "", "2": ""}, outgoing=True)
+    assert numbers(parcels) == ["1"] and parcels[0]["Delivered"] is True and "Recipient" in parcels[0]
+
+
+def test_listed_outgoing_number_without_a_tracking_row_is_shown_with_its_recipient():
+    parcels = active_parcels([], NOW, {}, numbers={"3": "Коваль Олена"}, outgoing=True)
+    assert parcels == [{
+        "Number": "3", "StatusCode": "", "Status": "", "WarehouseRecipient": "", "ScheduledDeliveryDate": "",
+        "Sender": "", "Description": "", "Recipient": "Коваль Олена", "Delivered": False,
+    }]

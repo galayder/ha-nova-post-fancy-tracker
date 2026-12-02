@@ -26,14 +26,17 @@ class NovaPoshtaParcelsSensor(CoordinatorEntity[NovaPoshtaCoordinator], SensorEn
 
     The list also holds parcels delivered within the last day (their
     `Delivered` is true); the state counts only those not delivered yet.
+
+    The `outgoing` attribute lists the parcels the account sent, in the same
+    shape plus `Recipient`. They are not counted in the state.
     """
 
     _attr_has_entity_name = True
     _attr_translation_key = "parcels"
     _attr_icon = "mdi:package-variant-closed"
     _attr_state_class = SensorStateClass.MEASUREMENT
-    # The list changes shape all the time and is of no use in history.
-    _unrecorded_attributes = frozenset({"parcels"})
+    # The lists change shape all the time and are of no use in history.
+    _unrecorded_attributes = frozenset({"parcels", "outgoing"})
 
     def __init__(self, coordinator: NovaPoshtaCoordinator) -> None:
         super().__init__(coordinator)
@@ -48,8 +51,8 @@ class NovaPoshtaParcelsSensor(CoordinatorEntity[NovaPoshtaCoordinator], SensorEn
 
     @property
     def native_value(self) -> int:
-        return waiting_count(self.coordinator.data)
+        return waiting_count(self.coordinator.data.incoming)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"parcels": self.coordinator.data}
+        return {"parcels": self.coordinator.data.incoming, "outgoing": self.coordinator.data.outgoing}
