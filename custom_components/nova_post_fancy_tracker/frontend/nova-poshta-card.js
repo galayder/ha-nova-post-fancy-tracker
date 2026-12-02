@@ -608,16 +608,18 @@ var Fe = t((() => {
 }));
 // src/card-layout.ts
 function Be(e) {
-	return e === 5 ? 117 : 192;
+	return e === 5 ? 74 : 152;
 }
 function Ve(e) {
-	let t = e.length ? e.map(Be) : [192];
-	return 50 + t.reduce((e, t) => e + t, 0) + (t.length - 1) * 6;
+	let [t = 152, n] = e.map(Be);
+	return 50 + t + (n === void 0 ? 0 : 6 + Math.round(n * Ue));
 }
 function He(e) {
-	return Math.min(Math.max(e, 0) || 0, 96);
+	return Math.min(Math.max(e, 0) || 0, 76);
 }
-var Ue = t((() => {})), We = /* @__PURE__ */ n(((e, t, n) => {
+var Ue, We = t((() => {
+	Ue = .2;
+})), Ge = /* @__PURE__ */ n(((e, t, n) => {
 	var r;
 	(function(n, i) {
 		typeof e == "object" && typeof t == "object" ? t.exports = i() : typeof r == "function" && r.amd ? r([], i) : typeof e == "object" ? e.rive = i() : n.rive = i();
@@ -14743,49 +14745,49 @@ To suppress this warning, set Rive.suppressDeprecationWarnings = ["${e}"]`));
 			};
 		})(), r;
 	})());
-})), Ge = t((() => {}));
+})), Ke = t((() => {}));
 // src/assets.ts
-function Ke(e) {
+function qe(e) {
 	return {
 		"rive.wasm": "86972af4e9",
 		"rive_fallback.wasm": "15643b1e65",
-		"nova-poshta-tracker.riv": "67e967cead"
+		"nova-poshta-tracker.riv": "b9c0962471"
 	}[e] ?? "2.55.1";
 }
-function qe(e) {
-	return new URL(`${e}?v=${Ke(e)}`, Je).href;
+function Je(e) {
+	return new URL(`${e}?v=${qe(e)}`, Ye).href;
 }
-var Je, Ye = t((() => {
-	Ge(), Je = import.meta.url;
-})), Xe, Ze = t((() => {
-	Xe = We(), Ye(), Xe.RuntimeLoader.setWasmUrl(qe("rive.wasm")), Xe.RuntimeLoader.setWasmFallbackUrl(qe("rive_fallback.wasm"));
+var Ye, Xe = t((() => {
+	Ke(), Ye = import.meta.url;
+})), Ze, Qe = t((() => {
+	Ze = Ge(), Xe(), Ze.RuntimeLoader.setWasmUrl(Je("rive.wasm")), Ze.RuntimeLoader.setWasmFallbackUrl(Je("rive_fallback.wasm"));
 }));
 // src/card-scene.ts
-function Qe(e, t) {
+function $e(e, t) {
 	e && e.value !== t && (e.value = t);
 }
-var $e, et, tt, nt, rt, it, at, ot, st = t((() => {
-	Ze(), $e = We(), Ye(), Ue(), et = "nova-poshta-tracker.riv", tt = "ParcelCard", nt = "CardSM", rt = "ParcelTrackerVM", it = 8e6, at = ["incoming", "outgoing"], ot = class {
+var et, tt, nt, rt, it, at, ot, st, ct = t((() => {
+	Qe(), et = Ge(), Xe(), We(), tt = "nova-poshta-tracker.riv", nt = "ParcelCard", rt = "CardSM", it = "ParcelTrackerVM", at = 8e6, ot = ["incoming", "outgoing"], st = class {
 		constructor(e, t) {
 			this.canvas = e, this.events = t, this.ready = !1, this.doors = {
 				incoming: /* @__PURE__ */ new Map(),
 				outgoing: /* @__PURE__ */ new Map()
 			};
-			let n = qe(et), r = new $e.Rive({
+			let n = Je(tt), r = new et.Rive({
 				canvas: e,
 				src: n,
-				artboard: tt,
-				stateMachine: nt,
+				artboard: nt,
+				stateMachine: rt,
 				autoplay: !0,
 				autoBind: !0,
-				layout: new $e.Layout({
-					fit: $e.Fit.Layout,
+				layout: new et.Layout({
+					fit: et.Fit.Layout,
 					layoutScaleFactor: 1
 				}),
 				onLoad: () => {
 					if (this.rive === r) {
 						this.ready = !0;
-						for (let e of at) this.clear(this.list(e));
+						for (let e of ot) this.clear(this.list(e));
 						r.viewModelInstance?.number("tab")?.on(() => this.events.onTab(this.tab)), this.resize(), this.sync(), this.events.onReady();
 					}
 				},
@@ -14815,11 +14817,11 @@ var $e, et, tt, nt, rt, it, at, ot, st = t((() => {
 			let e = this.ready ? this.rive?.viewModelInstance : void 0, t = this.content;
 			if (!e || !t) return;
 			let n = He(t.radius);
-			Qe(e.string("incomingLabel"), t.incomingLabel), Qe(e.string("outgoingLabel"), t.outgoingLabel), Qe(e.number("cornerRadius"), n);
-			for (let e of at) this.syncDoors(e, t[e], n);
+			$e(e.string("incomingLabel"), t.incomingLabel), $e(e.string("outgoingLabel"), t.outgoingLabel), $e(e.number("cornerRadius"), n);
+			for (let e of ot) this.syncDoors(e, t[e], n);
 		}
 		syncDoors(e, t, n) {
-			let r = this.list(e), i = this.rive?.viewModelByName(rt);
+			let r = this.list(e), i = this.rive?.viewModelByName(it);
 			if (!r || !i) return;
 			let a = this.doors[e], o = t.map((e) => e.key);
 			if (o.length !== a.size || [...a.keys()].some((e, t) => e !== o[t])) {
@@ -14835,7 +14837,7 @@ var $e, et, tt, nt, rt, it, at, ot, st = t((() => {
 				let t = this.doors[e].get(r.key);
 				if (!t) continue;
 				let { state: i } = r;
-				Qe(t.number("stage"), i.stage), Qe(t.number("progress"), i.progress), Qe(t.boolean("isArrived"), i.isArrived), Qe(t.number("place"), i.place), Qe(t.string("hint"), i.hint), Qe(t.string("title"), i.title), Qe(t.string("number"), i.number), Qe(t.string("statusLabel"), i.statusLabel), Qe(t.string("etaLabel"), i.etaLabel), Qe(t.number("cornerRadius"), n);
+				$e(t.number("stage"), i.stage), $e(t.number("progress"), i.progress), $e(t.boolean("isArrived"), i.isArrived), $e(t.number("place"), i.place), $e(t.string("hint"), i.hint), $e(t.string("title"), i.title), $e(t.string("number"), i.number), $e(t.string("statusLabel"), i.statusLabel), $e(t.string("etaLabel"), i.etaLabel), $e(t.number("cornerRadius"), n);
 			}
 		}
 		list(e) {
@@ -14845,20 +14847,20 @@ var $e, et, tt, nt, rt, it, at, ot, st = t((() => {
 			for (; e && e.length > 0;) e.removeInstanceAt(e.length - 1);
 		}
 		pixelRatio() {
-			let e = window.devicePixelRatio || 1, t = this.canvas.clientWidth * this.canvas.clientHeight, n = t ? Math.sqrt(it / t) : 4;
+			let e = window.devicePixelRatio || 1, t = this.canvas.clientWidth * this.canvas.clientHeight, n = t ? Math.sqrt(at / t) : 4;
 			return Math.max(1, Math.min(4, e * 2, n));
 		}
 	};
 }));
 // src/strings.ts
-function ct(e, t, n) {
-	return (e?.language?.toLowerCase().startsWith("uk") ? ut.uk : ut.en)[t].replace("{n}", String(n ?? ""));
-}
 function lt(e, t, n) {
-	return n > 0 ? `${ct(e, t)} · ${n}` : ct(e, t);
+	return (e?.language?.toLowerCase().startsWith("uk") ? dt.uk : dt.en)[t].replace("{n}", String(n ?? ""));
 }
-var ut, dt = t((() => {
-	ut = {
+function ut(e, t, n) {
+	return n > 0 ? `${lt(e, t)} · ${n}` : lt(e, t);
+}
+var dt, ft = t((() => {
+	dt = {
 		en: {
 			incoming: "Incoming",
 			outgoing: "Outgoing",
@@ -14888,10 +14890,10 @@ var ut, dt = t((() => {
 	};
 }));
 // src/parcels.ts
-function ft(e) {
+function pt(e) {
 	return Object.entries(e.entities ?? {}).filter(([e, t]) => t.platform === "nova_post_fancy_tracker" && e.startsWith("sensor.")).map(([e]) => e).sort();
 }
-function pt(e) {
+function mt(e) {
 	if (!e || typeof e != "object") return;
 	let t = e;
 	if (typeof t.Number != "string" || !t.Number) return;
@@ -14899,29 +14901,29 @@ function pt(e) {
 		Number: t.Number,
 		Delivered: t.Delivered === !0
 	};
-	for (let e of St) n[e] = typeof t[e] == "string" ? t[e] : "";
+	for (let e of Ct) n[e] = typeof t[e] == "string" ? t[e] : "";
 	return n;
 }
-function mt(e, t) {
+function ht(e, t) {
 	let n = (e) => [
-		xt.has(e.StatusCode) ? "0" : "1",
+		St.has(e.StatusCode) ? "0" : "1",
 		e.Delivered ? "1" : "0",
 		e.ScheduledDeliveryDate || "9999",
 		e.Number
 	].join("|");
 	return n(e) < n(t) ? -1 : +(n(e) > n(t));
 }
-function ht(e, t) {
-	return e ? (t ? [t] : ft(e)).filter((t) => e.states[t] !== void 0) : [];
-}
 function gt(e, t) {
-	let n = ht(e, t).map((t) => e.states[t]);
+	return e ? (t ? [t] : pt(e)).filter((t) => e.states[t] !== void 0) : [];
+}
+function _t(e, t) {
+	let n = gt(e, t).map((t) => e.states[t]);
 	if (!n.length) return {
 		source: "none",
 		parcels: [],
 		outgoing: []
 	};
-	let r = n.filter((e) => Ct(e.state));
+	let r = n.filter((e) => wt(e.state));
 	if (!r.length) return {
 		source: "unreachable",
 		parcels: [],
@@ -14932,7 +14934,7 @@ function gt(e, t) {
 		for (let i of r) {
 			let r = i.attributes[e];
 			if (Array.isArray(r)) for (let e of r) {
-				let r = pt(e);
+				let r = mt(e);
 				r && !n.has(r.Number) && !t?.has(r.Number) && n.set(r.Number, r);
 			}
 		}
@@ -14940,23 +14942,23 @@ function gt(e, t) {
 	}, a = i("parcels"), o = i("outgoing", a);
 	return {
 		source: "ok",
-		parcels: [...a.values()].sort(mt),
-		outgoing: [...o.values()].sort(mt)
+		parcels: [...a.values()].sort(ht),
+		outgoing: [...o.values()].sort(ht)
 	};
 }
-function _t(e, t) {
-	let n = ht(e, t).map((t) => e.states[t]).filter((e) => Ct(e.state)).map((e) => Date.parse(e.last_reported ?? e.last_updated ?? "")).filter((e) => !Number.isNaN(e));
+function vt(e, t) {
+	let n = gt(e, t).map((t) => e.states[t]).filter((e) => wt(e.state)).map((e) => Date.parse(e.last_reported ?? e.last_updated ?? "")).filter((e) => !Number.isNaN(e));
 	return n.length ? new Date(Math.max(...n)) : void 0;
 }
-function vt(e, t = "incoming") {
+function yt(e, t = "incoming") {
 	return [t === "outgoing" ? e.Recipient : e.Sender, e.Description].filter(Boolean).join(" · ") || "Nova Poshta";
 }
-function yt(e) {
+function Q(e) {
 	let t = e.max_parcels;
-	return typeof t != "number" || !Number.isFinite(t) ? 3 : Math.min(bt, Math.max(1, Math.floor(t)));
+	return typeof t != "number" || !Number.isFinite(t) ? 3 : Math.min(xt, Math.max(1, Math.floor(t)));
 }
-var Q, bt, xt, St, Ct, wt = t((() => {
-	Q = "nova_post_fancy_tracker", bt = 8, xt = /* @__PURE__ */ new Set(["7", "8"]), St = [
+var bt, xt, St, Ct, wt, Tt = t((() => {
+	bt = "nova_post_fancy_tracker", xt = 8, St = /* @__PURE__ */ new Set(["7", "8"]), Ct = [
 		"StatusCode",
 		"Status",
 		"WarehouseRecipient",
@@ -14964,112 +14966,112 @@ var Q, bt, xt, St, Ct, wt = t((() => {
 		"Sender",
 		"Description",
 		"Recipient"
-	], Ct = (e) => !["unavailable", "unknown"].includes(e);
+	], wt = (e) => !["unavailable", "unknown"].includes(e);
 }));
 // src/tracker-state.ts
-function Tt(e, t, n = "") {
+function Et(e, t, n = "") {
 	return {
-		...e === "empty" ? Rt : Lt,
+		...e === "empty" ? zt : Rt,
 		place: 0,
 		hint: "",
 		statusLabel: t,
 		etaLabel: n,
-		title: zt,
+		title: $,
 		number: ""
 	};
 }
-function Et(e) {
-	let t = typeof e == "number" ? String(e) : typeof e == "string" ? e.trim() : "";
-	return /^\d+$/.test(t) && $[Number(t)] || Lt;
-}
 function Dt(e) {
-	return typeof e == "string" ? e.trim() : typeof e == "number" ? String(e) : "";
+	let t = typeof e == "number" ? String(e) : typeof e == "string" ? e.trim() : "";
+	return /^\d+$/.test(t) && Bt[Number(t)] || Rt;
 }
 function Ot(e) {
-	let t = Dt(e), n = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d)(?::\d\d)?)?$/.exec(t);
+	return typeof e == "string" ? e.trim() : typeof e == "number" ? String(e) : "";
+}
+function kt(e) {
+	let t = Ot(e), n = /^\d{4}-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d)(?::\d\d)?)?$/.exec(t);
 	if (!n) return t.replace(/[ T]00:00(:00)?$/, "");
 	let [, r, i, a] = n;
 	return a && a !== "00:00" ? `${i}.${r} ${a}` : `${i}.${r}`;
 }
-function kt(e) {
-	let t = Dt(e.StatusCode);
-	return t === "101" ? 2 : t === "8" ? 1 : +!!/по[шч]томат|postomat|parcel locker/i.test(Dt(e.WarehouseRecipient));
-}
 function At(e) {
-	let t = Dt(e);
+	let t = Ot(e.StatusCode);
+	return t === "101" ? 2 : t === "8" ? 1 : +!!/по[шч]томат|postomat|parcel locker/i.test(Ot(e.WarehouseRecipient));
+}
+function jt(e) {
+	let t = Ot(e);
 	return /^\d{14}$/.test(t) ? t.replace(/^(\d\d)(\d{4})(\d{4})(\d{4})$/, "$1 $2 $3 $4") : t;
 }
-function jt(e, t, n) {
-	return e === 0 ? ct(n, t === "outgoing" ? "hintCreatedOutgoing" : "hintCreated") : e === 4 ? ct(n, "hintIssue") : "";
+function Mt(e, t, n) {
+	return e === 0 ? lt(n, t === "outgoing" ? "hintCreatedOutgoing" : "hintCreated") : e === 4 ? lt(n, "hintIssue") : "";
 }
-function Mt(e, t = "incoming", n) {
-	if (!e) return Vt;
-	let r = Et(e.StatusCode), i = Ot(e.ScheduledDeliveryDate), a = Dt(e.WarehouseRecipient), o = r.stage >= 2 ? [a, i] : [i, a];
+function Nt(e, t = "incoming", n) {
+	if (!e) return Ht;
+	let r = Dt(e.StatusCode), i = kt(e.ScheduledDeliveryDate), a = Ot(e.WarehouseRecipient), o = r.stage >= 2 ? [a, i] : [i, a];
 	return {
 		...r,
-		place: kt(e),
-		hint: jt(r.stage, t, n),
-		statusLabel: Dt(e.Status) || Bt[r.stage],
+		place: At(e),
+		hint: Mt(r.stage, t, n),
+		statusLabel: Ot(e.Status) || Vt[r.stage],
 		etaLabel: o.filter(Boolean).join(" · "),
-		title: vt(e, t).toLocaleUpperCase("uk"),
-		number: At(e.Number)
+		title: yt(e, t).toLocaleUpperCase("uk"),
+		number: jt(e.Number)
 	};
 }
-var Nt, Pt, Ft, It, Lt, Rt, zt, $, Bt, Vt, Ht = t((() => {
-	wt(), dt(), Nt = (e) => ({
+var Pt, Ft, It, Lt, Rt, zt, $, Bt, Vt, Ht, Ut = t((() => {
+	Tt(), ft(), Pt = (e) => ({
 		stage: 1,
 		progress: e,
 		isArrived: !1
-	}), Pt = {
+	}), Ft = {
 		stage: 0,
 		progress: 0,
 		isArrived: !1
-	}, Ft = {
+	}, It = {
 		stage: 2,
 		progress: 100,
 		isArrived: !0
-	}, It = {
+	}, Lt = {
 		stage: 3,
 		progress: 100,
 		isArrived: !1
-	}, Lt = {
+	}, Rt = {
 		stage: 4,
 		progress: 0,
 		isArrived: !1
-	}, Rt = {
+	}, zt = {
 		stage: 5,
 		progress: 0,
 		isArrived: !1
-	}, zt = "NOVA POSHTA", $ = {
-		1: Pt,
-		4: Nt(12),
-		41: Nt(12),
-		5: Nt(50),
-		6: Nt(78),
-		101: Nt(84),
-		7: Ft,
-		8: Ft,
-		9: It,
-		10: It,
-		11: It
-	}, Bt = [
+	}, $ = "NOVA POSHTA", Bt = {
+		1: Ft,
+		4: Pt(12),
+		41: Pt(12),
+		5: Pt(50),
+		6: Pt(78),
+		101: Pt(84),
+		7: It,
+		8: It,
+		9: Lt,
+		10: Lt,
+		11: Lt
+	}, Vt = [
 		"Created",
 		"In transit",
 		"Ready for pickup",
 		"Delivered",
 		"Needs attention"
-	], Vt = {
-		...Nt(50),
+	], Ht = {
+		...Pt(50),
 		place: 0,
 		hint: "",
 		statusLabel: "In transit",
 		etaLabel: "Preview · no parcel data yet",
-		title: zt,
+		title: $,
 		number: ""
 	};
 }));
 // src/doors.ts
-function Ut(e, t, n, r) {
+function Wt(e, t, n, r) {
 	let i = (e, t) => ({
 		doors: [{
 			key: e,
@@ -15078,36 +15080,36 @@ function Ut(e, t, n, r) {
 		total: 0,
 		more: 0
 	});
-	if (e.source === "none") return i("preview", Vt);
-	if (e.source === "unreachable") return i("unreachable", Tt("unreachable", ct(r, "unreachable")));
+	if (e.source === "none") return i("preview", Ht);
+	if (e.source === "unreachable") return i("unreachable", Et("unreachable", lt(r, "unreachable")));
 	let a = t === "outgoing" ? e.outgoing : e.parcels;
-	if (!a.length) return i("empty", Tt("empty", ct(r, t === "outgoing" ? "emptyOutgoing" : "empty")));
+	if (!a.length) return i("empty", Et("empty", lt(r, t === "outgoing" ? "emptyOutgoing" : "empty")));
 	let o = a.slice(0, n);
 	return {
 		doors: o.map((e) => ({
 			key: e.Number,
-			state: Mt(e, t, r)
+			state: Nt(e, t, r)
 		})),
 		total: a.length,
 		more: a.length - o.length
 	};
 }
-var Wt = t((() => {
-	dt(), Ht();
+var Gt = t((() => {
+	ft(), Ut();
 }));
 // \0@oxc-project+runtime@0.160.0/helpers/esm/decorate.js
-function Gt(e, t, n, r) {
+function Kt(e, t, n, r) {
 	var i = arguments.length, a = i < 3 ? t : r === null ? r = Object.getOwnPropertyDescriptor(t, n) : r, o;
 	if (typeof Reflect == "object" && typeof Reflect.decorate == "function") a = Reflect.decorate(e, t, n, r);
 	else for (var s = e.length - 1; s >= 0; s--) (o = e[s]) && (a = (i < 3 ? o(a) : i > 3 ? o(t, n, a) : o(t, n)) || a);
 	return i > 3 && a && Object.defineProperty(t, n, a), a;
 }
-var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt = t((() => {
-	Te(), ze(), tn(), wt(), qt = [
+var qt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Xt }), Jt, Yt, Xt, Zt = t((() => {
+	Te(), ze(), nn(), Tt(), Jt = [
 		{
 			name: "entity",
 			selector: { entity: {
-				integration: Q,
+				integration: bt,
 				domain: "sensor"
 			} }
 		},
@@ -15123,11 +15125,11 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 				mode: "box"
 			} }
 		}
-	], Jt = {
+	], Yt = {
 		entity: "Account (empty = all connected accounts)",
 		name: "Title (optional)",
 		max_parcels: "Parcels shown at once"
-	}, Yt = class extends Y {
+	}, Xt = class extends Y {
 		setConfig(e) {
 			this.config = e;
 		}
@@ -15136,8 +15138,8 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
       <ha-form
         .hass=${this.hass}
         .data=${this.config}
-        .schema=${qt}
-        .computeLabel=${(e) => Jt[e.name] ?? e.name}
+        .schema=${Jt}
+        .computeLabel=${(e) => Yt[e.name] ?? e.name}
         @value-changed=${this.valueChanged}
       ></ha-form>
     `;
@@ -15151,14 +15153,14 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 				composed: !0
 			}));
 		}
-	}, Gt([De({ attribute: !1 })], Yt.prototype, "hass", void 0), Gt([je()], Yt.prototype, "config", void 0), customElements.get("nova-poshta-card-editor") || customElements.define(Qt, Yt);
-})), Zt, Qt, $t, en, tn = t((() => {
-	Te(), ze(), Ue(), st(), Wt(), wt(), dt(), Zt = "nova-poshta-card", Qt = "nova-poshta-card-editor", $t = "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z", en = class extends Y {
+	}, Kt([De({ attribute: !1 })], Xt.prototype, "hass", void 0), Kt([je()], Xt.prototype, "config", void 0), customElements.get("nova-poshta-card-editor") || customElements.define($t, Xt);
+})), Qt, $t, en, tn, nn = t((() => {
+	Te(), ze(), We(), ct(), Gt(), Tt(), ft(), Qt = "nova-poshta-card", $t = "nova-poshta-card-editor", en = "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z", tn = class extends Y {
 		constructor(...e) {
 			super(...e), this.refreshing = !1, this.radius = 12, this.tab = "incoming";
 		}
 		static async getConfigElement() {
-			return await Promise.resolve().then(() => (Xt(), Kt)), document.createElement(Qt);
+			return await Promise.resolve().then(() => (Zt(), qt)), document.createElement($t);
 		}
 		static getStubConfig() {
 			return {};
@@ -15180,16 +15182,16 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 			};
 		}
 		parcelList(e = this.hass) {
-			return gt(e, this.config?.entity);
+			return _t(e, this.config?.entity);
 		}
 		doors(e, t = this.parcelList()) {
-			return Ut(t, e, yt(this.config ?? {}), this.hass);
+			return Wt(t, e, Q(this.config ?? {}), this.hass);
 		}
 		sources(e) {
-			return ht(e, this.config?.entity).map((t) => e.states[t]);
+			return gt(e, this.config?.entity).map((t) => e.states[t]);
 		}
 		async refresh() {
-			let e = ht(this.hass, this.config?.entity);
+			let e = gt(this.hass, this.config?.entity);
 			if (!this.refreshing && e.length && this.hass?.callService) {
 				this.refreshing = !0;
 				try {
@@ -15200,7 +15202,7 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 			}
 		}
 		updatedTime() {
-			let e = _t(this.hass, this.config?.entity);
+			let e = vt(this.hass, this.config?.entity);
 			if (e) return (this.refreshedAt && this.refreshedAt > e ? this.refreshedAt : e).toLocaleTimeString(this.hass?.language, {
 				hour: "2-digit",
 				minute: "2-digit"
@@ -15226,7 +15228,7 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 			let e = this.canvas;
 			if (!e || !this.isConnected) return;
 			this.loadError = void 0;
-			let t = new ot(e, {
+			let t = new st(e, {
 				onReady: () => this.scene === t && this.requestUpdate(),
 				onTab: (e) => {
 					this.scene === t && (this.tab = e);
@@ -15253,8 +15255,8 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
 			this.scene?.update({
 				incoming: t.doors,
 				outgoing: n.doors,
-				incomingLabel: lt(this.hass, "incoming", t.total),
-				outgoingLabel: lt(this.hass, "outgoing", n.total),
+				incomingLabel: ut(this.hass, "incoming", t.total),
+				outgoingLabel: ut(this.hass, "outgoing", n.total),
 				radius: this.radius
 			}), this.fitCanvas();
 		}
@@ -15274,16 +15276,16 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
         ${this.config.name ? pe`<div class="card-title">${this.config.name}</div>` : H}
         <canvas></canvas>
         ${this.loadError ? pe`<div class="error">${this.loadError}</div>` : H}
-        ${t > 0 ? pe`<div class="note more">${ct(this.hass, "more", t)}</div>` : H}
+        ${t > 0 ? pe`<div class="note more">${lt(this.hass, "more", t)}</div>` : H}
         ${e.source === "none" ? H : this.renderFooter()}
       </ha-card>
     `;
 		}
 		renderFooter() {
-			let e = this.updatedTime(), t = ct(this.hass, "refresh");
+			let e = this.updatedTime(), t = lt(this.hass, "refresh");
 			return pe`
       <div class="footer">
-        <span>${e ? ct(this.hass, "updated", e) : H}</span>
+        <span>${e ? lt(this.hass, "updated", e) : H}</span>
         <button
           class=${this.refreshing ? "spinning" : ""}
           title=${t}
@@ -15291,7 +15293,7 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
           ?disabled=${this.refreshing}
           @click=${this.refresh}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">${V`<path d=${$t}></path>`}</svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">${V`<path d=${en}></path>`}</svg>
         </button>
       </div>
     `;
@@ -15307,7 +15309,7 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
     canvas {
       display: block;
       width: 100%;
-      /* The height is set to fit the selected tab's doors (fitCanvas). */
+      /* The height is set for the selected tab: its first door and a peek of the second (fitCanvas). */
     }
     .error {
       padding: 8px 16px;
@@ -15378,12 +15380,12 @@ var Kt = /* @__PURE__ */ r({ NovaPoshtaCardEditor: () => Yt }), qt, Jt, Yt, Xt =
     }
   `;
 		}
-	}, Gt([De({ attribute: !1 })], en.prototype, "hass", void 0), Gt([je()], en.prototype, "config", void 0), Gt([je()], en.prototype, "refreshing", void 0), Gt([je()], en.prototype, "refreshedAt", void 0), Gt([je()], en.prototype, "radius", void 0), Gt([je()], en.prototype, "tab", void 0), Gt([je()], en.prototype, "loadError", void 0), Gt([Pe("canvas")], en.prototype, "canvas", void 0);
+	}, Kt([De({ attribute: !1 })], tn.prototype, "hass", void 0), Kt([je()], tn.prototype, "config", void 0), Kt([je()], tn.prototype, "refreshing", void 0), Kt([je()], tn.prototype, "refreshedAt", void 0), Kt([je()], tn.prototype, "radius", void 0), Kt([je()], tn.prototype, "tab", void 0), Kt([je()], tn.prototype, "loadError", void 0), Kt([Pe("canvas")], tn.prototype, "canvas", void 0);
 }));
-tn(), customElements.get("nova-poshta-card") || customElements.define(Zt, en), window.customCards = window.customCards ?? [], window.customCards.some((e) => e.type === "nova-poshta-card") || window.customCards.push({
-	type: Zt,
+nn(), customElements.get("nova-poshta-card") || customElements.define(Qt, tn), window.customCards = window.customCards ?? [], window.customCards.some((e) => e.type === "nova-poshta-card") || window.customCards.push({
+	type: Qt,
 	name: "Nova Post Fancy Tracker",
 	description: "Animated trackers for every Nova Poshta parcel on its way to you.",
 	preview: !0,
 	documentationURL: "https://github.com/galayder/ha-nova-post-fancy-tracker"
-}), console.info("%c NOVA POST FANCY TRACKER %c v0.4.0 ", "color:#fff;background:#da291c", "color:#da291c;background:#fff");
+}), console.info("%c NOVA POST FANCY TRACKER %c v0.5.0 ", "color:#fff;background:#da291c", "color:#da291c;background:#fff");
