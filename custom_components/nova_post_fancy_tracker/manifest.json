@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/galayder/ha-nova-post-fancy-tracker/issues",
   "requirements": [],
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

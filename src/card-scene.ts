@@ -53,6 +53,8 @@ export class CardScene {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly events: CardSceneEvents,
+    /** The tab to open on. The scene starts on Incoming and slides to Outgoing when told to. */
+    startTab: Direction = "incoming",
   ) {
     const src = assetUrl(RIVE_FILE);
     const rive = new Rive({
@@ -69,6 +71,7 @@ export class CardScene {
         // The file's default instance lists sample parcels, for the previewer.
         for (const tab of TABS) this.clear(this.list(tab));
         rive.viewModelInstance?.number("tab")?.on(() => this.events.onTab(this.tab));
+        if (startTab === "outgoing") setValue(rive.viewModelInstance?.number("tab") ?? null, 1);
         this.resize();
         this.sync();
         this.events.onReady();

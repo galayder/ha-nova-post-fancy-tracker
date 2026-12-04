@@ -7,7 +7,7 @@
         soft edges are Feather paints. Everything is arranged by layout boxes,
         so the card is as wide as the host makes it and as tall as its content.
 
-        Two artboards.
+        Three artboards.
 
         ParcelCard is the card: a tab bar (44 high: the white mark in a
         red cell, then the two tabs; a red indicator slides to the selected one) and, a 6-unit seam below
@@ -31,8 +31,18 @@
         Its default instance lists the sample parcels below, so the previewer
         (npm run rive:preview) shows a full card without Home Assistant.
 
+        ParcelBrief is the compact card: 64 high, as wide as the host makes
+        it. The mark, two lines and a hairline. Driven by ParcelBriefVM:
+          title / status    line one: who and what, and the stage in a word
+          detail / total    line two: where and when, and "3 parcels"
+          stage             4 (needs attention) turns the status red
+          progress          0-100: how much of the hairline is red
+          cornerRadius      the card's corner radius
+        The host opens the tracker (ParcelCard) in a popup on a tap.
+
         ParcelTracker is one door, 152 high and as wide as the card, repeated
-        by the card's lists. Driven only by the ParcelTrackerVM view model:
+        by the card's lists. A door fades in and rises into place when it is
+        made. Driven only by the ParcelTrackerVM view model:
           title       who the parcel is from / what it is (the card upper-cases it)
           number      the tracking number, as shown ("20 4500 0000 0001")
           statusLabel / etaLabel   the two text lines
@@ -2097,6 +2107,16 @@
         </LayoutComponent>
 
         <StateMachine name="TrackerSM" id="0:7">
+            <!-- A door comes in when it is made: it fades in and rises into place. The card makes a door
+                 for every parcel that is new to its list, the first one after "no parcels" included. -->
+            <StateMachineLayer name="Appear" id="0:3000">
+                <AnyState x="0" y="-140"/>
+                <ExitState x="700" y="-140"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:3001"/>
+                </EntryState>
+                <AnimationState animationId="0:3002" x="200" y="0" id="0:3001"/>
+            </StateMachineLayer>
             <!-- Which view, and what is lit in it: one pose per stage. -->
             <StateMachineLayer name="Stage" id="0:8">
                 <AnyState x="0" y="-140">
@@ -2417,6 +2437,18 @@
             </StateMachineLayer>
         </StateMachine>
 
+        <LinearAnimation duration="30" name="Appear" id="0:3002">
+            <KeyedObject objectId="0:100">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="20" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="18" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="30" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
         <LinearAnimation duration="1" name="Stage 0 Created" id="0:70">
             <KeyedObject objectId="0:2021">
                 <KeyedProperty property="displayValue">
@@ -4194,6 +4226,231 @@
         </LinearAnimation>
     </Artboard>
 
+    <!-- The compact card: one parcel in two lines and how many parcels there are. A tap on it
+         (handled by the host) opens the full tracker in a popup. -->
+    <Artboard defaultStateMachineId="0:3101" styleId="0:3102" viewModelId="0:3150" viewModelInstanceId="0:3160" x="480" y="300" width="400" height="64" name="ParcelBrief" id="0:3100">
+        <!-- As wide as the host makes it; 64 high. -->
+        <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Brief Artboard Style" id="0:3102"/>
+
+        <LayoutComponent clip="true" width="400" height="64" styleId="0:3104" name="Brief" id="0:3103">
+            <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="12"
+                                  paddingLeft="14" paddingRight="16"
+                                  layoutWidthScaleType="fill" layoutHeightScaleType="fill" cornerRadiusTL="12" name="Brief Style" id="0:3104">
+                <!-- The card's corner radius. -->
+                <DataBindContext sourcePathIds="0:3150-0:3157" propertyKey="640"/>
+            </LayoutComponentStyle>
+
+            <!-- The mark, white on red, as in the tracker's tab bar. -->
+            <LayoutComponent clip="false" width="36" height="36" styleId="0:3106" name="Brief Logo Cell" id="0:3105">
+                <LayoutComponentStyle layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" cornerRadiusTL="8" name="Brief Logo Cell Style" id="0:3106"/>
+                <Node x="18" y="18" scaleX="0.9" scaleY="0.9" name="Brief Logo">
+                    <Shape name="Mark">
+                    <PointsPath isClosed="true" isClockwise="true" name="Mark 1">
+                    <CubicDetachedVertex x="6.69" y="-4.49" inRotation="2.8357" inDistance="0.07" outRotation="-0.3059" outDistance="0.07"/>
+                    <CubicDetachedVertex x="6.93" y="-4.35" inRotation="-2.2191" inDistance="0.15" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="10.93" y="-0.44" inRotation="-2.3669" inDistance="5.59" outRotation="0.7854" outDistance="0.33"/>
+                    <CubicDetachedVertex x="10.93" y="0.32" inRotation="-0.6386" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="6.93" y="4.29" inRotation="-0.7823" inDistance="5.63" outRotation="2.2191" outDistance="0.15"/>
+                    <CubicDetachedVertex x="6.69" y="4.40" inRotation="0.4845" inDistance="0.08" outRotation="-2.6571" outDistance="0.08"/>
+                    <CubicDetachedVertex x="6.58" y="4.11" inRotation="1.5708" inDistance="0.15" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="6.58" y="-4.23" inRotation="0.0000" inDistance="0.00" outRotation="-1.5708" outDistance="0.14"/>
+                    </PointsPath>
+                    <PointsPath isClosed="true" isClockwise="true" name="Mark 2">
+                    <StraightVertex x="-0.14" y="-11.00"/>
+                    <StraightVertex x="0.14" y="-11.00"/>
+                    <StraightVertex x="0.41" y="-10.89"/>
+                    <CubicDetachedVertex x="4.52" y="-6.80" inRotation="-2.3592" inDistance="5.80" outRotation="0.9225" outDistance="0.29"/>
+                    <CubicDetachedVertex x="4.35" y="-6.39" inRotation="0.0000" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="2.64" y="-6.39" inRotation="0.0000" inDistance="1.70" outRotation="3.1416" outDistance="0.29"/>
+                    <CubicDetachedVertex x="2.12" y="-5.86" inRotation="-1.5708" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="2.12" y="-2.83" inRotation="-1.5708" inDistance="3.03" outRotation="1.5708" outDistance="0.29"/>
+                    <CubicDetachedVertex x="1.53" y="-2.31" inRotation="0.0000" inDistance="0.35" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-1.47" y="-2.31" inRotation="0.0000" inDistance="2.99" outRotation="3.1416" outDistance="0.29"/>
+                    <CubicDetachedVertex x="-2.00" y="-2.83" inRotation="1.5708" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-2.00" y="-5.86" inRotation="1.5708" inDistance="3.03" outRotation="-1.5708" outDistance="0.29"/>
+                    <CubicDetachedVertex x="-2.53" y="-6.39" inRotation="0.0000" inDistance="0.30" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-4.35" y="-6.39" inRotation="0.0000" inDistance="0.00" outRotation="3.1416" outDistance="0.29"/>
+                    <CubicDetachedVertex x="-4.52" y="-6.80" inRotation="2.2191" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-0.41" y="-10.89" inRotation="2.3596" inDistance="5.80" outRotation="0.0000" outDistance="0.00"/>
+                    </PointsPath>
+                    <PointsPath isClosed="true" isClockwise="true" name="Mark 3">
+                    <CubicDetachedVertex x="-6.58" y="-4.57" inRotation="-2.6779" inDistance="0.08" outRotation="0.4444" outDistance="0.08"/>
+                    <CubicDetachedVertex x="-6.46" y="-4.29" inRotation="-1.5708" inDistance="0.15" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-6.46" y="4.23" inRotation="0.0000" inDistance="0.00" outRotation="1.5708" outDistance="0.15"/>
+                    <CubicDetachedVertex x="-6.58" y="4.49" inRotation="-0.3640" inDistance="0.08" outRotation="2.7611" outDistance="0.08"/>
+                    <CubicDetachedVertex x="-6.87" y="4.41" inRotation="0.6340" inDistance="0.15" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-10.93" y="0.32" inRotation="0.7893" inDistance="5.76" outRotation="-2.5030" outDistance="0.29"/>
+                    <CubicDetachedVertex x="-10.93" y="-0.44" inRotation="2.3562" inDistance="0.33" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-6.87" y="-4.47" inRotation="2.3597" inDistance="5.71" outRotation="-0.7705" outDistance="0.17"/>
+                    </PointsPath>
+                    <PointsPath isClosed="true" isClockwise="true" name="Mark 4">
+                    <CubicDetachedVertex x="-1.47" y="2.13" inRotation="3.1416" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="1.53" y="2.13" inRotation="3.1416" inDistance="2.99" outRotation="0.0000" outDistance="0.35"/>
+                    <CubicDetachedVertex x="2.12" y="2.66" inRotation="-1.5708" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="2.12" y="5.86" inRotation="-1.5708" inDistance="3.21" outRotation="1.5708" outDistance="0.35"/>
+                    <CubicDetachedVertex x="2.64" y="6.45" inRotation="3.1416" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="4.23" y="6.45" inRotation="0.0000" inDistance="0.00" outRotation="0.0000" outDistance="0.29"/>
+                    <CubicDetachedVertex x="4.41" y="6.80" inRotation="-0.6483" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="0.41" y="10.82" inRotation="-0.7894" inDistance="5.67" outRotation="2.3711" outDistance="0.17"/>
+                    <CubicDetachedVertex x="0.00" y="11.00" inRotation="0.0000" inDistance="0.15" outRotation="3.1416" outDistance="0.14"/>
+                    <CubicDetachedVertex x="-0.41" y="10.82" inRotation="0.7854" inDistance="0.16" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-4.40" y="6.80" inRotation="0.7894" inDistance="5.67" outRotation="-2.5005" outDistance="0.30"/>
+                    <CubicDetachedVertex x="-4.23" y="6.45" inRotation="3.1416" inDistance="0.29" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-2.53" y="6.45" inRotation="3.1416" inDistance="1.70" outRotation="0.0000" outDistance="0.30"/>
+                    <CubicDetachedVertex x="-2.00" y="5.86" inRotation="1.5708" inDistance="0.35" outRotation="0.0000" outDistance="0.00"/>
+                    <CubicDetachedVertex x="-2.00" y="2.66" inRotation="1.5708" inDistance="3.21" outRotation="-1.5708" outDistance="0.29"/>
+                    </PointsPath>
+                    <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color"/></Fill>
+                    </Shape>
+                </Node>
+                <Fill name="Fill"><SolidColor colorValue="FFDA291C" name="Color"/></Fill>
+            </LayoutComponent>
+
+            <!-- Two lines. On each the left text gives way (ellipsis) to the right one, which is never cut. -->
+            <LayoutComponent width="300" height="40" styleId="0:3108" name="Brief Lines" id="0:3107">
+                <LayoutComponentStyle flexDirectionValue="column" gapVertical="5"
+                                      layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Brief Lines Style" id="0:3108"/>
+                <LayoutComponent width="300" height="18" styleId="0:3110" name="Brief Line One" id="0:3109">
+                    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="10"
+                                          layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Brief Line One Style" id="0:3110"/>
+                    <Text overflowValue="ellipsis" wrapValue="noWrap" name="Brief Title" id="0:3111">
+                        <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Brief Title Layout"/>
+                        <TextStylePaint fontSize="11" letterSpacing="0.6" fontAssetId="0:30" name="Brief Title Style" id="0:3112">
+                            <Fill name="Fill"><SolidColor colorValue="FFE6CDB0" name="Color"/></Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="600" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="0:3112" text="ROZETKA · НАВУШНИКИ" name="Brief Title Run">
+                            <DataBindContext sourcePathIds="0:3150-0:3151" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                    <Text wrapValue="noWrap" name="Brief Status" id="0:3113">
+                        <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Brief Status Layout"/>
+                        <TextStylePaint fontSize="13" fontAssetId="0:30" name="Brief Status Style" id="0:3114">
+                            <Fill name="Fill"><SolidColor colorValue="FFFFFFFF" name="Color" id="0:3115"/></Fill>
+                            <TextStyleAxis tag="2003265652" axisValue="600" name="Weight"/>
+                        </TextStylePaint>
+                        <TextValueRun styleId="0:3114" text="Ready for pickup" name="Brief Status Run">
+                            <DataBindContext sourcePathIds="0:3150-0:3152" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                </LayoutComponent>
+                <LayoutComponent width="300" height="17" styleId="0:3117" name="Brief Line Two" id="0:3116">
+                    <LayoutComponentStyle flexDirectionValue="row" layoutAlignmentType="centerLeft" gapHorizontal="10"
+                                          layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Brief Line Two Style" id="0:3117"/>
+                    <Text overflowValue="ellipsis" wrapValue="noWrap" name="Brief Detail" id="0:3118">
+                        <LayoutParticipant layoutWidthScaleType="fill" layoutHeightScaleType="hug" name="Brief Detail Layout"/>
+                        <TextStylePaint fontSize="12.5" fontAssetId="0:30" name="Brief Detail Style" id="0:3119">
+                            <Fill name="Fill"><SolidColor colorValue="FFAEB4BB" name="Color"/></Fill>
+                        </TextStylePaint>
+                        <TextValueRun styleId="0:3119" text="Поштомат №3214 · до 05.12" name="Brief Detail Run">
+                            <DataBindContext sourcePathIds="0:3150-0:3153" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                    <Text wrapValue="noWrap" name="Brief Total" id="0:3120">
+                        <LayoutParticipant layoutWidthScaleType="hug" layoutHeightScaleType="hug" name="Brief Total Layout"/>
+                        <TextStylePaint fontSize="12" fontAssetId="0:30" name="Brief Total Style" id="0:3121">
+                            <Fill name="Fill"><SolidColor colorValue="99FFFFFF" name="Color"/></Fill>
+                        </TextStylePaint>
+                        <TextValueRun styleId="0:3121" text="3 parcels" name="Brief Total Run">
+                            <DataBindContext sourcePathIds="0:3150-0:3154" propertyKey="268"/>
+                        </TextValueRun>
+                    </Text>
+                </LayoutComponent>
+            </LayoutComponent>
+
+            <!-- A hairline along the bottom edge, red up to `progress`: a small echo of the track. -->
+            <LayoutComponent clip="false" width="400" height="2" styleId="0:3123" name="Brief Hairline" id="0:3122">
+                <LayoutComponentStyle positionTypeValue="absolute" flexDirectionValue="row" layoutWidthScaleType="hug" layoutHeightScaleType="fixed"
+                                      positionLeft="0" positionLeftUnitsValue="points" positionRight="0" positionRightUnitsValue="points"
+                                      positionBottom="0" positionBottomUnitsValue="points" name="Brief Hairline Style" id="0:3123"/>
+                <LayoutComponent width="50" height="2" styleId="0:3125" name="Brief Progress" id="0:3124">
+                    <LayoutComponentStyle widthUnitsValue="percent" layoutWidthScaleType="fixed" layoutHeightScaleType="fixed" name="Brief Progress Style" id="0:3125"/>
+                    <DataBindContext sourcePathIds="0:3150-0:3156" propertyKey="7" converterId="0:53"/>
+                    <Fill name="Fill"><SolidColor colorValue="FFDA291C" name="Color"/></Fill>
+                </LayoutComponent>
+                <Fill name="Fill"><SolidColor colorValue="1AFFFFFF" name="Color"/></Fill>
+            </LayoutComponent>
+
+            <Fill name="Brief Fill">
+                <LinearGradient startX="0" startY="0" endX="0" endY="64" name="Graphite">
+                    <GradientStop colorValue="FF363B42" position="0"/>
+                    <GradientStop colorValue="FF24282D" position="1"/>
+                </LinearGradient>
+            </Fill>
+            <Stroke thickness="1" name="Brief Edge"><SolidColor colorValue="1AFFFFFF" name="Color"/></Stroke>
+        </LayoutComponent>
+
+        <StateMachine name="BriefSM" id="0:3101">
+            <!-- The card fades in and rises when first drawn, as a door does. -->
+            <StateMachineLayer name="Appear">
+                <AnyState x="0" y="-140"/>
+                <ExitState x="700" y="-140"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:3130"/>
+                </EntryState>
+                <AnimationState animationId="0:3131" x="200" y="0" id="0:3130"/>
+            </StateMachineLayer>
+            <!-- The status is red for a parcel that needs attention (stage 4). -->
+            <StateMachineLayer name="Attention">
+                <AnyState x="0" y="-140">
+                    <StateTransition stateToId="0:3132" duration="150">
+                        <TransitionViewModelCondition opValue="notEqual">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:3150-0:3155" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="4"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                    <StateTransition stateToId="0:3133" duration="150">
+                        <TransitionViewModelCondition opValue="equal">
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyNumber>
+                                    <DataBindContext sourcePathIds="0:3150-0:3155" propertyKey="636"/>
+                                </BindablePropertyNumber>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueNumberComparator value="4"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="700" y="-140"/>
+                <EntryState x="0" y="0">
+                    <StateTransition stateToId="0:3132"/>
+                </EntryState>
+                <AnimationState animationId="0:3134" x="200" y="0" id="0:3132"/>
+                <AnimationState animationId="0:3135" x="440" y="0" id="0:3133"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation duration="24" name="Brief Appear" id="0:3131">
+            <KeyedObject objectId="0:3103">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="18" interpolationType="hold"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="10" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0.7" x2="0.3" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="24" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Brief Status Plain" id="0:3134">
+            <KeyedObject objectId="0:3115">
+                <KeyedProperty property="colorValue">
+                    <KeyFrameColor value="FFFFFFFF" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+        <LinearAnimation duration="1" name="Brief Status Attention" id="0:3135">
+            <KeyedObject objectId="0:3115">
+                <KeyedProperty property="colorValue">
+                    <KeyFrameColor value="FFFF6B5E" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
 
     <ComponentAsset artboardId="0:2" name="ParcelTracker" id="0:929"/>
 
@@ -4426,6 +4683,26 @@
             <ViewModelInstanceNumber propertyValue="0" viewModelPropertyId="0:2901"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:2802"/>
             <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:2803"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ViewModel defaultInstanceId="0:3160" name="ParcelBriefVM" id="0:3150">
+        <ViewModelPropertyString name="title" id="0:3151"/>
+        <ViewModelPropertyString name="status" id="0:3152"/>
+        <ViewModelPropertyString name="detail" id="0:3153"/>
+        <ViewModelPropertyString name="total" id="0:3154"/>
+        <ViewModelPropertyNumber name="stage" id="0:3155"/>
+        <ViewModelPropertyNumber name="progress" id="0:3156"/>
+        <ViewModelPropertyNumber name="cornerRadius" id="0:3157"/>
+
+        <ViewModelInstance exports="true" name="Default" id="0:3160">
+            <ViewModelInstanceString propertyValue="ROZETKA · НАВУШНИКИ" viewModelPropertyId="0:3151"/>
+            <ViewModelInstanceString propertyValue="Ready for pickup" viewModelPropertyId="0:3152"/>
+            <ViewModelInstanceString propertyValue="Поштомат №3214 · до 05.12" viewModelPropertyId="0:3153"/>
+            <ViewModelInstanceString propertyValue="3 parcels" viewModelPropertyId="0:3154"/>
+            <ViewModelInstanceNumber propertyValue="2" viewModelPropertyId="0:3155"/>
+            <ViewModelInstanceNumber propertyValue="100" viewModelPropertyId="0:3156"/>
+            <ViewModelInstanceNumber propertyValue="12" viewModelPropertyId="0:3157"/>
         </ViewModelInstance>
     </ViewModel>
 

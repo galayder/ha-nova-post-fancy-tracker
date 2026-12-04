@@ -1,11 +1,12 @@
 import { LitElement, css, html, nothing, svg, type CSSResultGroup, type PropertyValues, type TemplateResult } from "lit";
 import { property, query, state } from "lit/decorators.js";
+import { checkConfig } from "./card-config";
 import { cardHeight } from "./card-layout";
 import { CardScene } from "./card-scene";
 import { doorsFor, type Doors } from "./doors";
-import { collectParcels, lastRefresh, maxParcels, sourceIds, type Direction, type ParcelList } from "./parcels";
+import { collectParcels, lastRefresh, maxParcels, sourceIds, sourcesChanged, type Direction, type ParcelList } from "./parcels";
 import { tabLabel, text } from "./strings";
-import type { HassEntity, HomeAssistant, NovaPoshtaCardConfig } from "./types";
+import type { HomeAssistant, NovaPoshtaCardConfig } from "./types";
 
 export const NOVA_POSHTA_CARD_TAG = "nova-poshta-card";
 export const NOVA_POSHTA_CARD_EDITOR_TAG = "nova-poshta-card-editor";
@@ -24,6 +25,8 @@ const REFRESH_ICON =
  */
 export class NovaPoshtaCard extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
+  /** The tab a new scene opens on (the compact card's popup sets it); Incoming otherwise. */
+  @property({ attribute: false }) startTab?: Direction;
 
   @state() protected config?: NovaPoshtaCardConfig;
   /** True while a refresh asked for with the button is running. */
@@ -54,17 +57,7 @@ export class NovaPoshtaCard extends LitElement {
   }
 
   setConfig(config: NovaPoshtaCardConfig): void {
-    if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-    if (config.entity !== undefined && typeof config.entity !== "string") {
-      throw new Error("'entity' must be an entity id, e.g. sensor.nova_poshta_parcels");
-    }
-    if (config.name !== undefined && typeof config.name !== "string") {
-      throw new Error("'name' must be text");
-    }
-    if (config.max_parcels !== undefined && typeof config.max_parcels !== "number") {
-      throw new Error("'max_parcels' must be a number");
-    }
-    this.config = { ...config };
+    this.config = checkConfig(config);
   }
 
   getCardSize(): number {
@@ -87,11 +80,6 @@ export class NovaPoshtaCard extends LitElement {
   /** The doors a tab shows. */
   private doors(tab: Direction, list = this.parcelList()): Doors {
     return doorsFor(list, tab, maxParcels(this.config ?? {}), this.hass);
-  }
-
-  /** The sensor states the card is drawn from. */
-  private sources(hass: HomeAssistant | undefined): (HassEntity | undefined)[] {
-    return sourceIds(hass, this.config?.entity).map((id) => hass!.states[id]);
   }
 
   /** Asks Nova Poshta again now, instead of waiting for the next 15-minute poll. */
@@ -123,9 +111,7 @@ export class NovaPoshtaCard extends LitElement {
       // hass changes on every state change in the house: only ours matter.
       const prev = changed.get("hass") as HomeAssistant | undefined;
       if (!prev || prev.themes !== this.hass?.themes || prev.language !== this.hass?.language) return true;
-      const before = this.sources(prev);
-      const after = this.sources(this.hass);
-      return before.length !== after.length || before.some((entity, index) => entity !== after[index]);
+      return sourcesChanged(prev, this.hass, this.config?.entity);
     }
     return true;
   }
@@ -148,15 +134,19 @@ export class NovaPoshtaCard extends LitElement {
     const canvas = this.canvas;
     if (!canvas || !this.isConnected) return;
     this.loadError = undefined;
-    const scene: CardScene = new CardScene(canvas, {
-      onReady: () => this.scene === scene && this.requestUpdate(),
-      onTab: (tab) => {
-        if (this.scene === scene) this.tab = tab;
+    const scene: CardScene = new CardScene(
+      canvas,
+      {
+        onReady: () => this.scene === scene && this.requestUpdate(),
+        onTab: (tab) => {
+          if (this.scene === scene) this.tab = tab;
+        },
+        onError: (message) => {
+          if (this.scene === scene) this.loadError = message;
+        },
       },
-      onError: (message) => {
-        if (this.scene === scene) this.loadError = message;
-      },
-    });
+      this.startTab,
+    );
     this.scene = scene;
     this.resizeObserver = new ResizeObserver(() => this.fitCanvas());
     this.resizeObserver.observe(canvas);
@@ -167,7 +157,7 @@ export class NovaPoshtaCard extends LitElement {
     this.resizeObserver = undefined;
     this.scene?.destroy();
     this.scene = undefined;
-    // A new scene starts on the first tab.
+    // A new scene starts on the first tab, and says so if it is told to open on the other.
     this.tab = "incoming";
   }
 

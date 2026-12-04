@@ -40,13 +40,25 @@ Edit a dashboard, **Add card**, pick "Nova Post Fancy Tracker". Or in YAML:
 type: custom:nova-poshta-card
 ```
 
-That is all: the card lists the parcels of every connected account in two tabs, **Incoming** (on their way to you, the one waiting for pickup first) and **Outgoing** (the ones you sent). A tab with more than one parcel shows the first whole and the top of the second; scroll it (drag or wheel) for the rest; a soft shade marks the edge where there is more to see, a thin scroll bar shows while it moves, and switching tabs starts again from the top. Parcels appear when Nova Poshta knows about them and leave a day after delivery. There is no dashboard resource to register.
+That is all: the card lists the parcels of every connected account in two tabs, **Incoming** (on their way to you, the one waiting for pickup first) and **Outgoing** (the ones you sent). A tab with more than one parcel shows the first whole and the top of the second; scroll it (drag or wheel) for the rest; a soft shade marks the edge where there is more to see, a thin scroll bar shows while it moves, and switching tabs starts again from the top. Parcels appear when Nova Poshta knows about them and leave a day after delivery; a door fades in and rises into place when its parcel is new to the list, the first one after "no parcels" included. There is no dashboard resource to register.
 
 | Option | Required | Description |
 |---|---|---|
 | `entity` | no | One account's parcels sensor. Without it the card shows all connected accounts. |
 | `name` | no | A title above the parcels. |
 | `max_parcels` | no | How many parcels a tab draws at once, 1–8 (default 3). The rest are summed up as "+N more". |
+
+### The compact card
+
+For a dashboard where the tracker is too big, there is a second card, "Nova Post Fancy Tracker (compact)":
+
+```yaml
+type: custom:nova-poshta-compact-card
+```
+
+It is one line of a card, 64 pixels high (plus the title, if you give it a `name`) however many parcels there are: the parcel the tracker would list first (the one waiting for pickup, otherwise the next expected; an outgoing one when nothing is coming), its stage in a word, where and when, and the number of parcels in all. A thin red line along its bottom edge shows how far the parcel has come. Tap it (or press Enter on it) and the tracker itself opens in a popup over the dashboard, with its tabs, doors and refresh button, on the tab of the parcel the card shows; Escape, the × or a tap outside closes it.
+
+It takes the same options as the tracker: `entity`, `name`, and `max_parcels` for the tracker in the popup.
 
 ## The sensor
 
@@ -114,13 +126,16 @@ A release is a `vX.Y.Z` tag matching the version; the release workflow publishes
 | `custom_components/nova_post_fancy_tracker/frontend.py` | Serves the card and loads it on every dashboard. |
 | `custom_components/nova_post_fancy_tracker/frontend/` | The built card (generated). |
 | `src/nova-poshta-card.ts` | The card: title, canvas, "+N more", footer. |
+| `src/nova-poshta-compact-card.ts`, `src/compact-card-styles.ts`, `src/popup.ts` | The compact card: its canvas, the popup that holds the tracker, its styles, and what counts as a click outside the popup. |
+| `src/brief.ts`, `src/brief-scene.ts` | What the compact card says (one parcel, the total), and its Rive scene on the canvas. |
+| `src/card-config.ts` | The check of a card's YAML, shared by the cards. |
 | `src/card-scene.ts` | The Rive scene on the canvas: feeds its view model, reports the selected tab. |
 | `src/card-layout.ts` | The scene's heights, for sizing the canvas. |
 | `src/doors.ts` | The doors a tab shows: its parcels, or one door with a message. |
 | `src/parcels.ts` | Reads the parcels from the integration's sensors. |
 | `src/tracker-state.ts` | A parcel → the view model values of its door. |
 | `src/nova-poshta-card-editor.ts` | The visual editor. |
-| `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene. Artboard `ParcelCard` (state machine `CardSM`, view model `ParcelCardVM`): the tabs and the lists of doors. Artboard `ParcelTracker` (`TrackerSM`, `ParcelTrackerVM`): one door. Sample parcels for the previewer. Declarative RML, no scripts. |
+| `rives/source/nova-poshta-tracker/nova-poshta-tracker.rml` | The scene. Artboard `ParcelCard` (state machine `CardSM`, view model `ParcelCardVM`): the tabs and the lists of doors. Artboard `ParcelTracker` (`TrackerSM`, `ParcelTrackerVM`): one door. Artboard `ParcelBrief` (`BriefSM`, `ParcelBriefVM`): the compact card. Sample parcels for the previewer. Declarative RML, no scripts. |
 | `rives/compiled/nova-poshta-tracker.riv` | The built animation the bundle ships. |
 | `custom_components/nova_post_fancy_tracker/brand/` | The integration's icon, drawn by `scripts/brand-icon.py`: the mark's four arrows as solid red blocks, standing, in the pictures' isometric view. |
 
@@ -137,6 +152,16 @@ The card drives the scene only through `ParcelCardVM`:
 | `incomingScroll`, `outgoingScroll` | Number | How far each list is scrolled. The scene keeps them; a click on a tab writes 0 to both, so a tab always opens at its top |
 | `incomingScrollPercent`, `outgoingScrollPercent` | Number | Written by the scene: how far through each list it is, 0–1. With the scroll offset it decides the shades: one at the top once the list has left its top, one at the bottom while there is more below |
 | `incomingScrolling`, `outgoingScrolling` | Boolean | Written by the scene while a list moves: its scroll bar shows, and fades when the list stops |
+
+The compact card is a `ParcelBriefVM`:
+
+| Property | Type | Meaning |
+|---|---|---|
+| `title`, `status` | String | Line one: who the parcel is from (or going to) and what it is; its stage in a word |
+| `detail`, `total` | String | Line two: where and when; the number of parcels ("3 parcels") |
+| `stage` | Number | The parcel's stage; 4 (needs attention) turns the status red |
+| `progress` | Number | 0–100: how much of the line along the bottom edge is red |
+| `cornerRadius` | Number | The card's corner radius |
 
 Each door is a `ParcelTrackerVM`:
 
