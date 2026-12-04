@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountSensors, collectParcels, maxParcels, parcelTitle, type Parcel } from "../src/parcels";
+import { accountSensors, collectParcels, maxParcels, parcelTitle, sourcesChanged, type Parcel } from "../src/parcels";
 import { tabLabel, text } from "../src/strings";
 import type { HomeAssistant } from "../src/types";
 
@@ -238,5 +238,23 @@ describe("tabLabel", () => {
   it("drops the count of an empty tab", () => {
     expect(tabLabel(hass("en"), "outgoing", 0)).toBe("Outgoing");
     expect(tabLabel(hass("uk"), "outgoing", 0)).toBe("Вихідні");
+  });
+});
+
+describe("sourcesChanged", () => {
+  it("is false when another entity changed and true when an account's sensor did", () => {
+    const before = hassWith({ "sensor.a_parcels": [parcel("1")] });
+    const unrelated = { ...before, states: { ...before.states, "light.kitchen": { entity_id: "light.kitchen", state: "on", attributes: {} } } };
+    const changed = { ...before, states: { ...before.states, "sensor.a_parcels": { ...before.states["sensor.a_parcels"] } } };
+    expect(sourcesChanged(before, unrelated)).toBe(false);
+    expect(sourcesChanged(before, changed)).toBe(true);
+    expect(sourcesChanged(undefined, before)).toBe(true);
+  });
+
+  it("looks only at the named entity when there is one", () => {
+    const before = hassWith({ "sensor.a_parcels": [parcel("1")], "sensor.b_parcels": [] });
+    const other = { ...before, states: { ...before.states, "sensor.b_parcels": { ...before.states["sensor.b_parcels"] } } };
+    expect(sourcesChanged(before, other, "sensor.a_parcels")).toBe(false);
+    expect(sourcesChanged(before, other)).toBe(true);
   });
 });

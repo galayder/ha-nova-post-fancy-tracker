@@ -16,6 +16,9 @@ export const TAB_BAR = 44 + SEAM;
 /** The door that says there are no parcels (stage 5): its two lines of text, with no header above and no scene below. */
 export const COMPACT_DOOR_HEIGHT = 74;
 
+/** The compact card (the ParcelBrief artboard); its width is the card's. */
+export const BRIEF_HEIGHT = 64;
+
 /** How tall the door of a view (`TrackerState.stage`) is. */
 export function doorHeight(stage: number): number {
   return stage === 5 ? COMPACT_DOOR_HEIGHT : DOOR_HEIGHT;
@@ -38,3 +41,6 @@ export function cardHeight(stages: readonly number[]): number {
 export function doorRadius(radiusPx: number): number {
   return Math.min(Math.max(radiusPx, 0) || 0, DOOR_HEIGHT / 2);
 }
+
+/** The compact card's place in a sections dashboard. No `rows`: a row is lower than the card, and a title makes it taller. */
+export const BRIEF_GRID: Record<string, number> = { columns: 12, min_columns: 6 };

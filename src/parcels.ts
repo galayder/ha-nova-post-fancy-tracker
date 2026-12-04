@@ -81,6 +81,16 @@ export function sourceIds(hass: HomeAssistant | undefined, entityId?: string): s
   return (entityId ? [entityId] : accountSensors(hass)).filter((id) => hass.states[id] !== undefined);
 }
 
+/**
+ * Whether the sensors a card is drawn from differ between two `hass` objects.
+ * `hass` changes on every state change in the house; a card redraws for its own.
+ */
+export function sourcesChanged(prev: HomeAssistant | undefined, next: HomeAssistant | undefined, entityId?: string): boolean {
+  const before = sourceIds(prev, entityId).map((id) => prev!.states[id]);
+  const after = sourceIds(next, entityId).map((id) => next!.states[id]);
+  return !prev || before.length !== after.length || before.some((entity, index) => entity !== after[index]);
+}
+
 const isReachable = (state: string) => !["unavailable", "unknown"].includes(state);
 
 /**

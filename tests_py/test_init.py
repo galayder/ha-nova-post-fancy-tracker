@@ -125,7 +125,7 @@ async def test_card_module_registered_once(hass, nova_poshta):
     await setup(hass)
     await setup(hass, unique_id="other", title="Second")
     urls = [url for url in hass.data[DATA_EXTRA_MODULE_URL].urls if url.startswith(f"{FRONTEND_URL}/{CARD_FILE}")]
-    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.5.0"]
+    assert urls == [f"{FRONTEND_URL}/{CARD_FILE}?v=0.6.0"]
 
 
 async def test_two_accounts_get_two_sensors(hass, nova_poshta):
